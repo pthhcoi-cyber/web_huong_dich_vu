@@ -1,0 +1,12 @@
+{
+  "name": "soa-studio-frontend",
+  "version": "1.0.0",
+  "description": "Frontend Web UI cho he thong SOA Service Hub",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": ["SOA", "Frontend", "Service Hub"],
+  "license": "MIT"
+}

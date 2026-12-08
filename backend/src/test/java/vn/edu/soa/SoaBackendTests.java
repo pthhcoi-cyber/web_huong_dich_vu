@@ -1,0 +1,489 @@
+package vn.edu.soa;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+
+import static org.hamcrest.Matchers.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class SoaBackendTests {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @BeforeEach
+    void resetState() throws Exception {
+        mockMvc.perform(post("/api/provider/reset"))
+                .andExpect(status().isOk());
+    }
+
+    private String loginAndGetToken() throws Exception {
+        MvcResult result = mockMvc.perform(post("/services/auth/v1/token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"consumer\",\"password\":\"123456\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token", startsWith("soa_")))
+                .andExpect(jsonPath("$.role").value("CONSUMER"))
+                .andReturn();
+        JsonNode node = objectMapper.readTree(result.getResponse().getContentAsString());
+        return node.get("token").asText();
+    }
+
+    @Test
+    void healthEndpointReturnsSpringBootUp() throws Exception {
+        mockMvc.perform(get("/api/provider/health"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"))
+                .andExpect(jsonPath("$.framework").value("Spring Boot 3"));
+    }
+
+    @Test
+    void registryFindRegisterDeregisterAndDynamicCustomService() throws Exception {
+        mockMvc.perform(get("/api/registry/services")
+                        .param("onlyRegistered", "true")
+                        .param("logFind", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(7));
+
+        mockMvc.perform(get("/api/registry/wsdl/weather-service"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("X-SOA-Protocol", "WSDL/XML"))
+                .andExpect(content().string(containsString("<definitions name=\"weather-serviceService\"")));
+
+        // Register dynamic custom service
+        mockMvc.perform(post("/api/registry/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"id\":\"library-service\",\"name\":\"Library Service\",\"endpoint\":\"/services/library/v1/search\",\"requiresAuth\":false}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.service.registered").value(true));
+
+        // Execute dynamic custom service
+        mockMvc.perform(post("/services/library/v1/search")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"message\":\"Clean Architecture\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.serviceId").value("library-service"))
+                .andExpect(jsonPath("$.reply", containsString("Clean Architecture")));
+
+        // Deregister and verify 404 on execution
+        mockMvc.perform(post("/api/registry/deregister")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"id\":\"library-service\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.service.registered").value(false));
+
+        mockMvc.perform(post("/services/library/v1/search")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"message\":\"test\"}"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void studentLookupAuthAndFaultMatrixScenarios() throws Exception {
+        // 1. Missing auth -> 401
+        mockMvc.perform(post("/services/student/v1/lookup")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"studentId\":\"SV001\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("401 UNAUTHORIZED"));
+
+        String token = loginAndGetToken();
+
+        // 2. Valid lookup with SQL_LEGACY_V1
+        mockMvc.perform(post("/services/student/v1/lookup")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"studentId\":\"SV003\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fullName").value("Lê Thị Thu Hà"))
+                .andExpect(jsonPath("$.internalStorageUsed").value("SQL_LEGACY_V1"));
+
+        // 3. Switch storage to NOSQL_CLOUD_V2 (loose coupling)
+        mockMvc.perform(post("/api/provider/config")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"studentStorageEngine\":\"NOSQL_CLOUD_V2\"}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/services/student/v1/lookup")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"studentId\":\"SV001\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fullName").value("Nguyễn Minh Anh"))
+                .andExpect(jsonPath("$.internalStorageUsed").value("NOSQL_CLOUD_V2"));
+
+        // 4. Breaking change -> 422
+        mockMvc.perform(post("/api/provider/config")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"studentBreakingChange\":true}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/services/student/v1/lookup")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"studentId\":\"SV001\"}"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.hoVaTen").value("Nguyễn Minh Anh"));
+
+        // 5. Stale endpoint -> 404
+        mockMvc.perform(post("/api/provider/config")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"studentStaleEndpoint\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.services[?(@.id=='student-service')].endpoint").value("/services/student/v0/deprecated-endpoint"));
+
+        mockMvc.perform(post("/services/student/v0/deprecated-endpoint")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"studentId\":\"SV001\"}"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("404 STALE_ENDPOINT"));
+    }
+
+    @Test
+    void weatherSoapXmlSelfHealingAndTimeout() throws Exception {
+        String soapReq = """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:soa="http://soa-demo.edu.vn/contract">
+                  <soap:Body>
+                    <soa:weather-serviceRequest>
+                      <soa:city>Da Nang</soa:city>
+                    </soa:weather-serviceRequest>
+                  </soap:Body>
+                </soap:Envelope>
+                """;
+
+        mockMvc.perform(post("/services/weather/v1/forecast")
+                        .param("format", "xml")
+                        .header("X-Consumer-Channel", "Mobile App")
+                        .contentType(MediaType.APPLICATION_XML)
+                        .accept(MediaType.APPLICATION_XML)
+                        .content(soapReq))
+                .andExpect(status().isOk())
+                .andExpect(header().string("X-SOA-Protocol", "SOAP/XML"))
+                .andExpect(content().string(containsString("<soap:Envelope")))
+                .andExpect(content().string(containsString("<city>Da Nang</city>")))
+                .andExpect(content().string(containsString("<servedByNode>Weather-Node-1 (Primary)</servedByNode>")));
+
+        // Self-healing failover to Node-2
+        mockMvc.perform(post("/api/provider/config")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"weatherPrimaryUp\":false,\"weatherSelfHealing\":true}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/services/weather/v1/forecast")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"city\":\"Ha Noi\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.servedByNode").value("Weather-Node-2 (Backup Replica)"))
+                .andExpect(jsonPath("$.failoverTriggered").value(true));
+
+        // Disable self-healing -> 504 GATEWAY_TIMEOUT
+        mockMvc.perform(post("/api/provider/config")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"weatherPrimaryUp\":false,\"weatherSelfHealing\":false}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/services/weather/v1/forecast")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"city\":\"Ha Noi\"}"))
+                .andExpect(status().isGatewayTimeout())
+                .andExpect(jsonPath("$.code").value("504 GATEWAY_TIMEOUT"));
+    }
+
+    @Test
+    void orderCompositeSuccessSagaCompensationAndPartialFailure() throws Exception {
+        String token = loginAndGetToken();
+
+        // 1. Successful checkout
+        mockMvc.perform(post("/services/order/v1/checkout")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"productId\":\"SP01\",\"quantity\":2,\"address\":\"Hà Nội\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("COMPLETED"))
+                .andExpect(jsonPath("$.remainingStock").value(8))
+                .andExpect(jsonPath("$.steps", hasSize(4)));
+
+        // 2. Payment fail WITH compensation -> 402 & stock restored to 8
+        mockMvc.perform(post("/api/provider/config")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"orderPaymentFail\":true,\"orderEnableCompensation\":true}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/services/order/v1/checkout")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"productId\":\"SP01\",\"quantity\":2,\"address\":\"TP.HCM\"}"))
+                .andExpect(status().isPaymentRequired())
+                .andExpect(jsonPath("$.code").value("402 PAYMENT_FAILED_COMPENSATED"))
+                .andExpect(jsonPath("$.currentStock").value(8));
+
+        // 3. Payment fail WITHOUT compensation -> 500 & stock leaked to 6
+        mockMvc.perform(post("/api/provider/config")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"orderPaymentFail\":true,\"orderEnableCompensation\":false}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/services/order/v1/checkout")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"productId\":\"SP01\",\"quantity\":2,\"address\":\"Đà Nẵng\"}"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.code").value("500 PARTIAL_TRANSACTION_INCONSISTENT"))
+                .andExpect(jsonPath("$.currentStock").value(6));
+
+        // Logs should be recorded
+        mockMvc.perform(get("/api/logs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.logs", not(empty())));
+
+        // Restock restores SP01 back to 10
+        mockMvc.perform(post("/api/provider/restock"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.inventory[?(@.productId=='SP01')].stock").value(10));
+    }
+
+    @Test
+    void studentV2VersioningAndGatewayRateLimit() throws Exception {
+        String token = loginAndGetToken();
+
+        // Side-by-side v2 endpoint uses Vietnamese fields without breaking v1
+        mockMvc.perform(post("/services/student/v2/lookup")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"studentId\":\"SV001\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.maSinhVien").value("SV001"))
+                .andExpect(jsonPath("$.hoVaTen").value("Nguyễn Minh Anh"))
+                .andExpect(jsonPath("$.contractVersion").value("v2.0.0"));
+
+        // Enable rate limiting (5 req / 10s) and verify 6th call returns 429
+        mockMvc.perform(post("/api/provider/config")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"rateLimitEnabled\":true,\"simulatedLatencyMs\":10}"))
+                .andExpect(status().isOk());
+
+        for (int i = 0; i < 5; i++) {
+            mockMvc.perform(post("/services/weather/v1/forecast")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"city\":\"Ha Noi\"}"))
+                    .andExpect(status().isOk());
+        }
+
+        mockMvc.perform(post("/services/weather/v1/forecast")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"city\":\"Ha Noi\"}"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("429 TOO_MANY_REQUESTS"));
+    }
+
+    @Test
+    void studioUserRegistrationLoginRoleValidationAndLogout() throws Exception {
+        // 1. Register new PROVIDER account
+        MvcResult regRes = mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"new_provider\",\"password\":\"pass123\",\"fullName\":\"Trần Minh Đức\",\"role\":\"PROVIDER\",\"organization\":\"FPT Lab\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.token", startsWith("studio_")))
+                .andExpect(jsonPath("$.user.role").value("PROVIDER"))
+                .andReturn();
+
+        String regToken = objectMapper.readTree(regRes.getResponse().getContentAsString()).get("token").asText();
+
+        // 2. Duplicate username -> 409 Conflict
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"new_provider\",\"password\":\"pass123\",\"fullName\":\"Dup\",\"role\":\"PROVIDER\"}"))
+                .andExpect(status().isConflict());
+
+        // 3. Session /me works with Bearer token
+        mockMvc.perform(get("/api/auth/me")
+                        .header("Authorization", "Bearer " + regToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.username").value("new_provider"));
+
+        // 4. Role mismatch on login -> 403 Forbidden
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"consumer\",\"password\":\"123456\",\"expectedRole\":\"PROVIDER\"}"))
+                .andExpect(status().isForbidden());
+
+        // 5. Valid login with matching role -> 200
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"new_provider\",\"password\":\"pass123\",\"expectedRole\":\"PROVIDER\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.fullName").value("Trần Minh Đức"));
+
+        // 6. Logout invalidates token
+        mockMvc.perform(post("/api/auth/logout")
+                        .header("Authorization", "Bearer " + regToken))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/auth/me")
+                        .header("Authorization", "Bearer " + regToken))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void paymentNotificationAndShippingRealWorldServices() throws Exception {
+        String token = loginAndGetToken();
+
+        // Payment charge
+        mockMvc.perform(post("/services/payment/v1/charge")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"amountVnd\":500000,\"method\":\"VNPAY\",\"orderRef\":\"ORD-999\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PAID"))
+                .andExpect(jsonPath("$.transactionId", startsWith("TXN-")));
+
+        // Notification send
+        mockMvc.perform(post("/services/notification/v1/send")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"channel\":\"EMAIL\",\"recipient\":\"khach@example.com\",\"title\":\"Xác nhận\",\"message\":\"Đơn hàng đã thanh toán\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("DELIVERED"))
+                .andExpect(jsonPath("$.channel").value("EMAIL"));
+
+        // Shipping quote
+        mockMvc.perform(post("/services/shipping/v1/quote")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"city\":\"TP.HCM\",\"weightKg\":2.0,\"carrier\":\"GHN\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.carrier").value("GHN"))
+                .andExpect(jsonPath("$.status").value("READY_FOR_PICKUP"));
+    }
+
+    @Test
+    void orderRefundWorkflowComposerAndServiceStats() throws Exception {
+        String token = loginAndGetToken();
+
+        // Place an order -> saved in /api/orders, SP01 drops from 10 to 8
+        MvcResult orderRes = mockMvc.perform(post("/services/order/v1/checkout")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"productId\":\"SP01\",\"quantity\":2,\"address\":\"Hà Nội\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        String orderId = objectMapper.readTree(orderRes.getResponse().getContentAsString()).get("orderId").asText();
+
+        mockMvc.perform(get("/api/orders"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.orders[0].orderId").value(orderId))
+                .andExpect(jsonPath("$.orders[0].status").value("COMPLETED"));
+
+        // Refund order -> status REFUNDED & SP01 restored to 10
+        mockMvc.perform(post("/services/order/v1/refund")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"orderId\":\"" + orderId + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.order.status").value("REFUNDED"));
+
+        mockMvc.perform(get("/api/provider/state"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.inventory[?(@.productId=='SP01')].stock").value(10))
+                .andExpect(jsonPath("$.serviceStats.order-composite-service", greaterThanOrEqualTo(1)));
+
+        // Custom workflow success: auth -> payment -> shipping -> notification
+        mockMvc.perform(post("/api/workflows/execute")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"steps\":[\"auth\",\"payment\",\"shipping\",\"notification\"],\"city\":\"Da Nang\",\"amountVnd\":300000}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("COMPLETED"))
+                .andExpect(jsonPath("$.results", hasSize(4)));
+
+        // Custom workflow stops with 422 when calling payment without auth
+        mockMvc.perform(post("/api/workflows/execute")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"steps\":[\"payment\",\"notification\"]}"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.status").value("STOPPED_ON_ERROR"))
+                .andExpect(jsonPath("$.results[0].httpStatus").value(401));
+    }
+
+    @Test
+    void databaseCrudSummaryAndShipmentLifecycle() throws Exception {
+        String token = loginAndGetToken();
+
+        // 1. Summary reports seeded database tables
+        mockMvc.perform(get("/api/data/summary"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.students", not(empty())))
+                .andExpect(jsonPath("$.inventory", not(empty())))
+                .andExpect(jsonPath("$.users", not(empty())));
+
+        // 2. Create student SV100 -> query via Student Service -> delete SV100
+        mockMvc.perform(post("/api/data/students")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"studentId\":\"SV100\",\"fullName\":\"Ngô Bảo Châu Demo\",\"className\":\"KHMT-K20\",\"major\":\"Khoa học dữ liệu\",\"gpa\":3.95,\"status\":\"Đang học\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.student.studentId").value("SV100"));
+
+        mockMvc.perform(post("/services/student/v1/lookup")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"studentId\":\"SV100\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fullName").value("Ngô Bảo Châu Demo"));
+
+        mockMvc.perform(delete("/api/data/students/SV100"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.deleted").value(true));
+
+        mockMvc.perform(post("/services/student/v1/lookup")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"studentId\":\"SV100\"}"))
+                .andExpect(status().isNotFound());
+
+        // 3. Upsert product SP99 and check in summary
+        mockMvc.perform(post("/api/data/products")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"productId\":\"SP99\",\"name\":\"Switch SOA 24-Port\",\"stock\":12,\"priceVnd\":4200000}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.product.productId").value("SP99"));
+
+        mockMvc.perform(get("/api/data/summary"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.inventory[?(@.productId=='SP99')].stock").value(12));
+
+        // 4. Create shipment and advance READY_FOR_PICKUP -> IN_TRANSIT -> DELIVERED
+        MvcResult quoteRes = mockMvc.perform(post("/services/shipping/v1/quote")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"city\":\"Da Nang\",\"weightKg\":3.0,\"carrier\":\"GHTK\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("READY_FOR_PICKUP"))
+                .andReturn();
+
+        String trackingCode = objectMapper.readTree(quoteRes.getResponse().getContentAsString()).get("trackingCode").asText();
+
+        mockMvc.perform(post("/services/shipping/v1/advance")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"trackingCode\":\"" + trackingCode + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("IN_TRANSIT"));
+
+        mockMvc.perform(post("/services/shipping/v1/advance")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"trackingCode\":\"" + trackingCode + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("DELIVERED"));
+    }
+}
