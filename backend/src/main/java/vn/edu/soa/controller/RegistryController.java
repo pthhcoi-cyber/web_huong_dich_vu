@@ -148,6 +148,34 @@ public class RegistryController {
         );
     }
 
+    @DeleteMapping("/services/{id}")
+    public ResponseEntity<String> deleteCustomService(
+            @PathVariable("id") String id,
+            @RequestParam(name = "format", required = false) String formatParam,
+            HttpServletRequest request) {
+        long startMs = System.currentTimeMillis();
+        String format = soapXmlHelper.detectFormat(request, formatParam);
+        String outcome = stateService.deleteCustomService(id);
+        if ("CORE_PROTECTED".equals(outcome)) {
+            return soapXmlHelper.buildResponse(400, Map.of("error", "Không thể xóa 7 dịch vụ lõi của hệ thống."), format, "RegistryDelete");
+        }
+        if ("NOT_FOUND".equals(outcome)) {
+            return soapXmlHelper.buildResponse(404, Map.of("error", "Không tìm thấy dịch vụ " + id), format, "RegistryDelete");
+        }
+        stateService.addTraceLog(
+                "REGISTER",
+                "Service Provider",
+                "Service Registry",
+                "REST/JSON",
+                200,
+                System.currentTimeMillis() - startMs,
+                "Xóa dịch vụ mở rộng \"" + id + "\" khỏi Registry & MySQL",
+                Map.of("id", id),
+                Map.of("deleted", true)
+        );
+        return soapXmlHelper.buildResponse(200, Map.of("deleted", true, "id", id), format, "RegistryDelete");
+    }
+
     @GetMapping(value = "/wsdl/{id}", produces = "application/xml; charset=utf-8")
     public ResponseEntity<String> getServiceWsdl(@PathVariable("id") String id) {
         ServiceMetadata svc = stateService.findById(id);

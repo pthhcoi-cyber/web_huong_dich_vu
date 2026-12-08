@@ -70,12 +70,12 @@ Hệ thống được triển khai tách biệt **Frontend (Web Studio - cổng 
 - `POST /api/provider/reset` — Khôi phục toàn bộ trạng thái mặc định của hệ thống.
 - `GET /api/registry/services` — Tra cứu dịch vụ (`?q=...&onlyRegistered=true&logFind=1`).
 - `GET /api/registry/wsdl/{id}` — Sinh tài liệu WSDL XML cho dịch vụ theo ID.
-- `POST /api/registry/register` | `POST /api/registry/deregister` — Đăng ký / hủy đăng ký dịch vụ.
+- `POST /api/registry/register` | `POST /api/registry/deregister` | `DELETE /api/registry/services/{id}` — Đăng ký / hủy đăng ký / xóa dịch vụ mở rộng.
 - `GET /api/logs` | `POST /api/logs/clear` — Đọc / xóa Live Trace Logs.
+- `POST /services/shipping/v1/track` | `POST /services/shipping/v1/advance` — Tra cứu & chuyển trạng thái vận đơn (`READY_FOR_PICKUP` → `IN_TRANSIT` → `DELIVERED`) lưu trên MySQL.
 - `GET /api/data/summary` — Tổng hợp toàn bộ dữ liệu thực từ MySQL (`soa_service_hub`): `students`, `inventory_items`, `payment_transactions`, `shipments`, `notification_logs`, `orders`, `users`.
 - `POST /api/data/students` | `DELETE /api/data/students/{id}` — Thêm/cập nhật/xóa hồ sơ sinh viên trong MySQL.
-- `POST /api/data/products` — Thêm/cập nhật sản phẩm & tồn kho trong bảng `inventory_items` trên MySQL.
-- `POST /services/shipping/v1/advance` — Chuyển trạng thái vận đơn (`READY_FOR_PICKUP` → `IN_TRANSIT` → `DELIVERED`) lưu trên MySQL.
+- `POST /api/data/products` | `DELETE /api/data/products/{id}` — Thêm/cập nhật/xóa sản phẩm & tồn kho trong bảng `inventory_items` trên MySQL.
 
 ---
 

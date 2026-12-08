@@ -76,12 +76,14 @@ npm.cmd start
 
 Mật khẩu chung cho các tài khoản mẫu là `123456` (hoặc tự đăng ký tài khoản mới ngay trên màn hình Đăng ký):
 
-| Vai trò | Tên đăng nhập | Mật khẩu | Màn hình làm việc |
+| Vai trò | Tên đăng nhập | Mật khẩu | Không gian màn hình riêng (3 mục / vai trò) |
 | :--- | :--- | :--- | :--- |
-| **Nhà cung cấp (Provider)** | `provider` | `123456` | Quản lý 7 dịch vụ, công bố dịch vụ mới, cấu hình Database/Node/QoS |
-| **Quản trị Danh mục (Registry)** | `registry` | `123456` | Tra cứu danh mục, kiểm tra JSON/WSDL Contract, Health Probe |
-| **Ứng dụng Khách (Consumer)** | `consumer` | `123456` | Gọi thử Payment, Notification, Shipping, Weather, Profile v1/v2, Order |
-| **Giám sát & Kiểm thử (Operations)** | `tester` | `123456` | Giám sát độ trễ SLA, Live Trace & giả lập 6 sự cố vận hành |
+| **Nhà cung cấp (Provider)** | `provider` | `123456` | `Vận hành Dịch vụ` · `Quản trị Dữ liệu MySQL` · `Thống kê & Doanh thu` |
+| **Quản trị Danh mục (Registry)** | `registry` | `123456` | `Danh mục & Tìm kiếm` · `Hợp đồng JSON / WSDL` · `Nhật ký Register & Find` |
+| **Ứng dụng Khách (Consumer)** | `consumer` | `123456` | `Gọi & Sử dụng Dịch vụ` · `Đặt hàng & Điều phối` · `Biên lai & Vận đơn` |
+| **Giám sát & Kiểm thử (Operations)** | `tester` | `123456` | `Giả lập 6 Sự cố & Phục hồi` · `Giám sát SLA & Live Trace` · `Kiểm thử Tải & QoS` |
+
+> Mỗi vai trò sở hữu thanh Sidebar, bảng màu nhận diện và các màn hình nghiệp vụ tách biệt hoàn toàn (không trùng lặp nội dung). Để chuyển vai trò trực tiếp, nhấn thẻ tài khoản ở Sidebar hoặc nút **⇄ Đổi vai trò** trên thanh tiêu đề.
 
 ---
 

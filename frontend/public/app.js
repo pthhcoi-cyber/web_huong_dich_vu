@@ -9,33 +9,53 @@
   }
 
   const PAGE_META = {
-    overview: {
-      title: 'Kiến trúc & Luồng tương tác Dịch vụ',
-      subtitle: 'Quan sát trực tiếp chu trình Register – Find – Bind & Execute và nhật ký thông điệp'
-    },
     provider: {
-      title: 'Quản lý Nhà cung cấp (Service Provider)',
-      subtitle: 'Vận hành các dịch vụ thực tế, công bố dịch vụ mới và cấu hình Database / Failover / QoS'
+      title: 'Vận hành Nhà cung cấp (Service Provider)',
+      subtitle: 'Công bố vòng đời dịch vụ, chuyển đổi CSDL SQL/NoSQL, Failover Node và chính sách Auth/Saga'
+    },
+    database: {
+      title: 'Quản trị Dữ liệu MySQL (soa_service_hub)',
+      subtitle: 'Thêm, sửa, xóa dữ liệu gốc (Sinh viên, Kho hàng) và cập nhật trạng thái Vận đơn trực tiếp trên MySQL'
+    },
+    'provider-metrics': {
+      title: 'Thống kê Vận hành & Doanh thu Provider',
+      subtitle: 'Theo dõi lưu lượng phục vụ của từng dịch vụ, doanh thu thanh toán và trạng thái tài nguyên'
     },
     registry: {
       title: 'Danh mục Dịch vụ (Service Registry)',
-      subtitle: 'Tra cứu dịch vụ, kiểm tra hợp đồng JSON/WSDL và giám sát trạng thái Endpoint'
+      subtitle: 'Tra cứu dịch vụ (Find), đồng bộ Endpoint lỗi thời và kiểm tra sức khỏe toàn danh mục'
+    },
+    'registry-contracts': {
+      title: 'Quản trị Hợp đồng JSON Schema & WSDL',
+      subtitle: 'Kiểm định cấu trúc Input/Output, sinh tài liệu WSDL XML và chấm điểm 6 tiêu chí tích hợp'
+    },
+    'registry-audit': {
+      title: 'Nhật ký Discovery (Register & Find)',
+      subtitle: 'Theo dõi các lượt Provider đăng ký dịch vụ và Consumer tra cứu danh mục qua Registry'
     },
     consumer: {
       title: 'Ứng dụng Khách (Service Consumer)',
-      subtitle: 'Kết nối và gọi Thanh toán, Thông báo, Vận chuyển, Thời tiết, Hồ sơ & Đặt hàng'
+      subtitle: 'Kết nối đa kênh (Web/Mobile/Desktop) và gọi thực tế Payment, Notification, Shipping, Weather, Order'
     },
     workflow: {
-      title: 'Điều phối Chuỗi Dịch vụ & Sổ Đơn hàng',
-      subtitle: 'Ghép nhiều dịch vụ thành quy trình liên hoàn (Orchestration) và theo dõi đơn hàng trên MySQL'
+      title: 'Đặt hàng & Điều phối Chuỗi Dịch vụ',
+      subtitle: 'Ghép nhiều dịch vụ thành quy trình liên hoàn (Orchestration) và quản lý Sổ Đơn hàng của bạn'
+    },
+    'consumer-receipts': {
+      title: 'Biên lai Thanh toán, Vận đơn & Thông báo',
+      subtitle: 'Theo dõi lịch sử giao dịch VNPay/MoMo, tiến trình giao nhận GHN/GHTK và thông báo đã gửi'
     },
     faultlab: {
-      title: 'Giả lập Sự cố & Phục hồi Hệ thống',
-      subtitle: 'Kiểm thử các tình huống lỗi vận hành thực tế và đối chiếu giải pháp khắc phục'
+      title: 'Giả lập Sự cố & Phục hồi Hệ thống (QA)',
+      subtitle: 'Thực nghiệm 6 kịch bản lỗi vận hành và kiểm chứng cơ chế tự phục hồi / hoàn kho Saga'
     },
-    database: {
-      title: 'Cơ sở dữ liệu MySQL (soa_service_hub)',
-      subtitle: 'Quản lý dữ liệu thực trên MySQL Workbench: Sinh viên, Kho hàng, Thanh toán, Vận đơn, Thông báo & Đơn hàng'
+    overview: {
+      title: 'Giám sát SLA, Kiến trúc SOA & Live Trace',
+      subtitle: 'Quan sát trực tiếp chu trình Register – Find – Bind & Execute, độ trễ SLA 150ms và nhật ký thông điệp'
+    },
+    'ops-qos': {
+      title: 'Kiểm thử Chịu tải & Chính sách QoS (Operations)',
+      subtitle: 'Điều chỉnh độ trễ giả lập API Gateway, Rate Limiting (429) và bắn Stress Test kiểm chứng bảo vệ tải'
     }
   };
 
@@ -45,13 +65,12 @@
       name: 'Nhà cung cấp dịch vụ',
       defaultTab: 'provider',
       demoUsername: 'provider',
-      heroTitle: 'Không gian Nhà cung cấp dịch vụ (Service Provider)',
-      heroDesc: 'Vận hành 7 dịch vụ lõi, mở rộng dịch vụ mới, chuyển đổi Database SQL/NoSQL và cấu hình Node dự phòng.',
+      heroTitle: 'Cổng Nhà cung cấp Dịch vụ (Service Provider Portal)',
+      heroDesc: 'Không gian riêng dành cho Provider: Quản lý 7+ dịch vụ lõi, trực tiếp CRUD bảng MySQL và theo dõi doanh thu vận hành.',
       actions: [
-        { label: '⚙ Quản lý Dịch vụ', tab: 'provider', cls: 'btn-primary' },
-        { label: '🗄 Cơ sở dữ liệu MySQL', tab: 'database', cls: 'btn-outline' },
-        { label: '⛓ Điều phối & Đơn hàng', tab: 'workflow', cls: 'btn-outline' },
-        { label: '◫ Danh mục Dịch vụ', tab: 'registry', cls: 'btn-outline' }
+        { label: '⚙ Vận hành Dịch vụ', tab: 'provider', cls: 'btn-primary' },
+        { label: '🗄 Quản trị MySQL', tab: 'database', cls: 'btn-outline' },
+        { label: '📊 Thống kê & Doanh thu', tab: 'provider-metrics', cls: 'btn-outline' }
       ]
     },
     REGISTRY: {
@@ -59,13 +78,12 @@
       name: 'Quản trị Danh mục',
       defaultTab: 'registry',
       demoUsername: 'registry',
-      heroTitle: 'Không gian Quản trị Danh mục (Service Registry)',
-      heroDesc: 'Tra cứu dịch vụ, kiểm tra hợp đồng JSON/WSDL, đồng bộ Endpoint lỗi thời và chạy Health Probe.',
+      heroTitle: 'Cổng Quản trị Danh mục & Hợp đồng (Service Registry)',
+      heroDesc: 'Không gian riêng cho Registry Admin: Duyệt danh mục dịch vụ, kiểm định JSON Schema / WSDL XML và giám sát Register/Find.',
       actions: [
-        { label: '◫ Danh mục & Hợp đồng', tab: 'registry', cls: 'btn-secondary' },
-        { label: '🗄 Cơ sở dữ liệu MySQL', tab: 'database', cls: 'btn-outline' },
-        { label: '⛓ Điều phối & Đơn hàng', tab: 'workflow', cls: 'btn-outline' },
-        { label: '◈ Theo dõi Register/Find', tab: 'overview', cls: 'btn-outline' }
+        { label: '◫ Danh mục & Tìm kiếm', tab: 'registry', cls: 'btn-secondary' },
+        { label: '📜 Hợp đồng JSON / WSDL', tab: 'registry-contracts', cls: 'btn-outline' },
+        { label: '🔎 Nhật ký Register & Find', tab: 'registry-audit', cls: 'btn-outline' }
       ]
     },
     CONSUMER: {
@@ -73,13 +91,12 @@
       name: 'Ứng dụng Khách',
       defaultTab: 'consumer',
       demoUsername: 'consumer',
-      heroTitle: 'Không gian Ứng dụng Khách (Service Consumer)',
-      heroDesc: 'Gọi trực tiếp các dịch vụ Thanh toán VNPay/MoMo, Thông báo Email/SMS, Vận chuyển GHN/GHTK, Thời tiết & Đặt hàng.',
+      heroTitle: 'Cổng Ứng dụng Khách (Service Consumer Client)',
+      heroDesc: 'Không gian trải nghiệm dịch vụ dành cho Khách hàng/Client: Gọi dịch vụ đa kênh, đặt hàng chuỗi & xem biên lai cá nhân.',
       actions: [
-        { label: '⚡ Gọi dịch vụ ngay', tab: 'consumer', cls: 'btn-accent' },
-        { label: '⛓ Điều phối & Đơn hàng', tab: 'workflow', cls: 'btn-outline' },
-        { label: '◫ Tra cứu Registry', tab: 'registry', cls: 'btn-outline' },
-        { label: '◈ Luồng dịch vụ', tab: 'overview', cls: 'btn-outline' }
+        { label: '⚡ Gọi & Sử dụng Dịch vụ', tab: 'consumer', cls: 'btn-accent' },
+        { label: '⛓ Đặt hàng & Điều phối', tab: 'workflow', cls: 'btn-outline' },
+        { label: '🧾 Biên lai & Vận đơn', tab: 'consumer-receipts', cls: 'btn-outline' }
       ]
     },
     GOVERNANCE: {
@@ -87,13 +104,12 @@
       name: 'Giám sát & Kiểm thử',
       defaultTab: 'faultlab',
       demoUsername: 'tester',
-      heroTitle: 'Không gian Giám sát & Kiểm thử Hệ thống (Operations & QA)',
-      heroDesc: 'Thực nghiệm 6 tình huống sự cố thực tế, theo dõi biểu đồ độ trễ SLA và Live Trace toàn hệ thống.',
+      heroTitle: 'Trung tâm Giám sát SLA & Kiểm thử Sự cố (Operations & QA)',
+      heroDesc: 'Không gian riêng cho Operations/QA: Giả lập 6 sự cố thực tế, theo dõi SLA 150ms & Live Trace, và kiểm thử chịu tải Rate Limit.',
       actions: [
-        { label: '🛡 Giả lập Sự cố', tab: 'faultlab', cls: 'btn-primary' },
-        { label: '🗄 Cơ sở dữ liệu MySQL', tab: 'database', cls: 'btn-outline' },
-        { label: '⛓ Điều phối & Đơn hàng', tab: 'workflow', cls: 'btn-outline' },
-        { label: '⚙ Điều khiển Provider', tab: 'provider', cls: 'btn-outline' }
+        { label: '🛡 Giả lập 6 Sự cố', tab: 'faultlab', cls: 'btn-primary' },
+        { label: '📈 Giám sát SLA & Trace', tab: 'overview', cls: 'btn-outline' },
+        { label: '🔥 Kiểm thử Tải & QoS', tab: 'ops-qos', cls: 'btn-outline' }
       ]
     }
   };
@@ -114,11 +130,23 @@
     dbSearch: '',
     highlightTrackingCode: null,
     modalServiceId: null,
+    reqViewMode: 'preview', // 'preview' | 'edit' | 'curl'
+    respViewMode: 'body', // 'body' | 'headers' | 'contract'
+    lastReqBodyText: '',
+    lastRespHeadersText: '',
+    lastRespParsed: null,
+    lastRespEndpoint: '',
+    auditFilter: 'ALL',
+    auditSearch: '',
+    receiptsSearch: '',
+    fixedFaults: new Set(),
     logs: [],
     logFilter: 'ALL',
+    traceServiceFilter: 'ALL',
     logSearch: '',
     traceViewMode: 'table', // 'table' | 'sequence'
     regFilter: 'ALL',
+    providerFilter: 'ALL',
     selectedContractId: null,
     contractMode: 'json',
     token: null,
@@ -210,11 +238,49 @@
     }
   }
 
+  async function copyToClipboard(text, successMsg) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+      }
+      showToast(successMsg, 'success');
+    } catch {
+      showToast('Trình duyệt không hỗ trợ tự động sao chép.', 'warn');
+    }
+  }
+
   function escapeHtml(str) {
     return String(str ?? '')
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;');
+  }
+
+  function highlightPayloadHtml(text, isXml = false) {
+    const escaped = escapeHtml(text || '');
+    if (isXml) {
+      return escaped.replace(/(&lt;\/?[a-zA-Z0-9:_-]+(?:\s+[^&]*?)?&gt;)/g, '<span class="hl-xml">$1</span>');
+    }
+    return escaped.replace(
+      /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
+      (match) => {
+        if (/^"/.test(match)) {
+          if (/:$/.test(match)) return `<span class="hl-key">${match}</span>`;
+          return `<span class="hl-str">${match}</span>`;
+        }
+        if (/true|false|null/.test(match)) return `<span class="hl-bool">${match}</span>`;
+        return `<span class="hl-num">${match}</span>`;
+      }
+    );
   }
 
   function statusBadge(status) {
@@ -249,6 +315,7 @@
       pill.textContent = 'Chưa có Token xác thực';
       tokenDisplay.textContent = 'Chưa có token (Chọn tài khoản bên cạnh để đăng nhập nhanh)';
     }
+    if (state.boundService) updateLiveRequestPreview(false);
   }
 
   function setBackendHealthUI(online, detail = '') {
@@ -313,11 +380,16 @@
 
     renderOverview();
     renderProvider();
+    renderProviderMetrics();
     renderRegistry(document.getElementById('registry-search-input').value);
+    renderRegistryContractsPicker();
+    renderRegistryAudit();
     renderConsumerSelect();
     syncConsumerDynamicOptions();
     renderOrdersLedger();
+    renderConsumerReceipts();
     renderDatabaseTab();
+    renderOpsQos();
     renderLogs();
     updateTokenUI();
     return true;
@@ -452,6 +524,14 @@
     document.getElementById('kpi-security-sub').textContent =
       `Self-Heal: ${cfg.weatherSelfHealing ? 'Bật' : 'Tắt'} · RateLimit: ${cfg.rateLimitEnabled ? '5/10s' : 'Tắt'}`;
 
+    const protoSummary = document.getElementById('overview-protocol-summary');
+    if (protoSummary) {
+      const restCnt = state.logs.filter((l) => (l.protocol || '').includes('JSON')).length;
+      const soapCnt = state.logs.filter((l) => (l.protocol || '').includes('SOAP') || (l.protocol || '').includes('XML')).length;
+      const errPct = logsCount ? Math.round((state.logs.filter((l) => l.statusCode >= 400).length / logsCount) * 100) : 0;
+      protoSummary.textContent = `REST: ${restCnt} · SOAP: ${soapCnt} · Lỗi: ${errPct}%`;
+    }
+
     renderLatencyChart();
   }
 
@@ -497,8 +577,10 @@
 
   function getFilteredLogs() {
     const q = state.logSearch.trim().toLowerCase();
+    const svc = state.traceServiceFilter;
     return state.logs.filter((l) => {
       if (state.logFilter !== 'ALL' && l.stepType !== state.logFilter) return false;
+      if (svc !== 'ALL' && !(l.target || '').toLowerCase().includes(svc.toLowerCase())) return false;
       if (!q) return true;
       return (
         (l.actor || '').toLowerCase().includes(q) ||
@@ -601,6 +683,11 @@
     renderLogs();
   });
 
+  document.getElementById('trace-service-filter')?.addEventListener('change', (e) => {
+    state.traceServiceFilter = e.target.value;
+    renderLogs();
+  });
+
   document.getElementById('chk-auto-refresh').addEventListener('change', (e) => {
     if (e.target.checked) {
       state.autoRefreshTimer = setInterval(refreshAll, 3000);
@@ -645,17 +732,13 @@
   document.querySelectorAll('[data-diagram-nav]').forEach((node) => {
     node.addEventListener('click', () => {
       const target = node.dataset.diagramNav;
-      if (target === 'provider') {
-        const role = state.currentUser?.role || 'CONSUMER';
-        if (role === 'PROVIDER' || role === 'GOVERNANCE') {
-          switchTab('provider');
-        } else {
-          switchTab('registry');
-          showToast('Đã chuyển tới Danh mục Dịch vụ của Provider.', 'info');
-        }
-        return;
+      if (target === 'registry') {
+        switchRoleAndGo('REGISTRY', 'registry');
+      } else if (target === 'consumer') {
+        switchRoleAndGo('CONSUMER', 'consumer');
+      } else if (target === 'provider') {
+        switchRoleAndGo('PROVIDER', 'provider');
       }
-      switchTab(target);
     });
   });
 
@@ -670,16 +753,13 @@
     card.addEventListener('click', () => {
       const target = card.dataset.kpiNav;
       if (target === 'registry') {
-        switchTab('registry');
+        switchRoleAndGo('REGISTRY', 'registry');
       } else if (target === 'trace') {
         document.getElementById('trace-filter-bar')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       } else if (target === 'latency') {
         document.getElementById('latency-chart-wrap')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       } else if (target === 'security') {
-        const role = state.currentUser?.role || 'CONSUMER';
-        if (role === 'GOVERNANCE') switchTab('faultlab');
-        else if (role === 'PROVIDER') switchTab('provider');
-        else switchTab('registry');
+        switchTab('faultlab');
       }
     });
   });
@@ -771,16 +851,14 @@
       await sleep(1100);
       if (!state.tourRunning) return;
 
-      switchTab('consumer');
-      updateTour(4, 'Xác thực qua Auth Service lấy Token rồi gọi Student Service...');
-      bindServiceInConsumer('auth-service');
-      await executeBoundService({ username: 'consumer', password: '123456' }, 'json');
-      await sleep(700);
-      if (!state.tourRunning) return;
-      bindServiceInConsumer('student-service');
-      await executeBoundService({ studentId: 'SV003' }, 'json');
+      updateTour(4, 'Xác thực qua Auth Service lấy Token rồi gọi Student Service & cập nhật Trace...');
+      const tokRes = await callServiceDirect('/services/auth/v1/token', { username: 'consumer', password: '123456' });
+      const tok = tokRes.data?.token || null;
+      await callServiceDirect('/services/student/v1/lookup', { studentId: 'SV003' }, tok);
+      await refreshAll();
+      document.getElementById('trace-filter-bar')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 
-      showToast('Hoàn tất Trình diễn tự động chu trình SOA!', 'success');
+      showToast('Hoàn tất Trình diễn tự động chu trình SOA trên Live Trace!', 'success');
     } finally {
       state.tourRunning = false;
       document.getElementById('auto-tour-label').textContent = 'Trình diễn tự động (Auto Tour)';
@@ -797,9 +875,20 @@
   // =========================================================================
   // 4. PROVIDER TAB
   // =========================================================================
+  const CORE_SERVICE_IDS = new Set([
+    'auth-service', 'student-service', 'weather-service', 'payment-service',
+    'notification-service', 'shipping-service', 'order-composite-service'
+  ]);
+
   function renderProvider() {
     const listEl = document.getElementById('provider-services-list');
-    listEl.innerHTML = state.services
+    const filtered = state.services.filter((s) => {
+      if (state.providerFilter === 'REGISTERED') return s.registered;
+      if (state.providerFilter === 'UNREGISTERED') return !s.registered;
+      if (state.providerFilter === 'ISSUES') return s.status !== 'UP' || s.staleEndpoint;
+      return true;
+    });
+    listEl.innerHTML = filtered
       .map((s) => {
         const regBadge = s.registered
           ? '<span class="badge badge-green">Đã đăng ký</span>'
@@ -809,6 +898,9 @@
         const btn = s.registered
           ? `<button class="btn btn-sm btn-outline" data-deregister="${escapeHtml(s.id)}">Hủy đăng ký</button>`
           : `<button class="btn btn-sm btn-primary" data-register="${escapeHtml(s.id)}">Đăng ký</button>`;
+        const delBtn = CORE_SERVICE_IDS.has(s.id)
+          ? ''
+          : `<button class="btn btn-sm btn-outline" data-delete-service="${escapeHtml(s.id)}" title="Xóa dịch vụ mở rộng khỏi MySQL">🗑</button>`;
         return `<div class="provider-card">
           <div class="provider-card-info">
             <strong>${escapeHtml(s.name)}</strong> ${regBadge} ${statusBadge(s.status)} ${callsBadge}
@@ -816,11 +908,40 @@
           </div>
           <div class="btn-group">
             ${btn}
-            <button class="btn btn-sm btn-outline" data-quick-bind="${escapeHtml(s.id)}" title="Mở nhanh ở Service Consumer">Test →</button>
+            <button class="btn btn-sm btn-outline" data-toggle-status="${escapeHtml(s.id)}" data-cur-status="${escapeHtml(s.status)}" title="Chuyển trạng thái UP / Bảo trì (DEGRADED)">${s.status === 'UP' ? '⏸ Bảo trì' : '▶ Bật UP'}</button>
+            <button class="btn btn-sm btn-outline" data-quick-bind="${escapeHtml(s.id)}" title="Kiểm tra nhanh Endpoint">Test →</button>
+            ${delBtn}
           </div>
         </div>`;
       })
       .join('');
+
+    listEl.querySelectorAll('[data-delete-service]').forEach((b) => {
+      b.addEventListener('click', async () => {
+        const sid = b.dataset.deleteService;
+        const res = await apiJson(`/api/registry/services/${encodeURIComponent(sid)}`, { method: 'DELETE' });
+        if (!res.ok) {
+          showToast(res.data?.error || `Không thể xóa dịch vụ ${sid}`, 'error');
+          return;
+        }
+        await refreshAll();
+        showToast(`Đã xóa dịch vụ mở rộng ${sid} khỏi MySQL!`, 'success');
+      });
+    });
+
+    listEl.querySelectorAll('[data-toggle-status]').forEach((b) => {
+      b.addEventListener('click', async () => {
+        const id = b.dataset.toggleStatus;
+        const nextStatus = b.dataset.curStatus === 'UP' ? 'DEGRADED' : 'UP';
+        await apiJson('/api/registry/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id, status: nextStatus })
+        });
+        await refreshAll();
+        showToast(`Đã chuyển ${id} sang trạng thái ${nextStatus}`, nextStatus === 'UP' ? 'success' : 'warn');
+      });
+    });
 
     listEl.querySelectorAll('[data-register]').forEach((b) => {
       b.addEventListener('click', async () => {
@@ -848,8 +969,7 @@
 
     listEl.querySelectorAll('[data-quick-bind]').forEach((b) => {
       b.addEventListener('click', () => {
-        bindServiceInConsumer(b.dataset.quickBind);
-        switchTab('consumer');
+        openServiceDetailModal(b.dataset.quickBind);
       });
     });
 
@@ -977,7 +1097,7 @@
     e.target.reset();
     await refreshAll();
     showToast(`Đã công bố dịch vụ "${name}" lên Registry!`, 'success');
-    switchTab('registry');
+    document.getElementById('provider-services-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 
   // =========================================================================
@@ -1045,19 +1165,48 @@
     tbody.querySelectorAll('[data-view-contract]').forEach((b) => {
       b.addEventListener('click', () => {
         showContractDetails(b.dataset.viewContract);
-        document.getElementById('contract-json-view')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        switchTab('registry-contracts');
       });
     });
 
     tbody.querySelectorAll('[data-use-service]').forEach((b) => {
       b.addEventListener('click', () => {
-        bindServiceInConsumer(b.dataset.useService);
-        switchTab('consumer');
+        const sid = b.dataset.useService;
+        switchRoleAndGo('CONSUMER', 'consumer', () => bindServiceInConsumer(sid));
       });
     });
 
     if (state.selectedContractId) {
       showContractDetails(state.selectedContractId);
+    }
+
+    const depMap = document.getElementById('registry-dependency-map');
+    if (depMap) {
+      const getSvc = (id) => state.services.find((x) => x.id === id);
+      const badgeOf = (id) => {
+        const svc = getSvc(id);
+        return svc ? statusBadge(svc.status) : '<span class="badge">—</span>';
+      };
+      depMap.innerHTML = `
+        <div class="scenario-item" style="display:block">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <strong>Order Composite Flow</strong> ${badgeOf('order-composite-service')}
+          </div>
+          <p class="muted" style="margin:0;font-size:12px">Phụ thuộc: <code>Auth</code> → <code>Payment</code> → <code>Shipping</code> → <code>Notification</code></p>
+        </div>
+        <div class="scenario-item" style="display:block">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <strong>Dịch vụ Bảo mật IAM</strong> ${badgeOf('auth-service')}
+          </div>
+          <p class="muted" style="margin:0;font-size:12px">Cấp Token cho: <code>Student v1/v2</code>, <code>Order</code>, <code>CRM Profile</code></p>
+        </div>
+        <div class="scenario-item" style="display:block">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <strong>Dịch vụ Độc lập / Tự phục hồi</strong> ${badgeOf('weather-service')}
+          </div>
+          <p class="muted" style="margin:0;font-size:12px"><code>Weather (Failover 2 Node)</code> · <code>Shipping</code> · <code>Currency FX</code></p>
+        </div>
+      `;
     }
   }
 
@@ -1093,6 +1242,23 @@
       );
     }
 
+    const sampleInputs = {
+      'auth-service': { username: 'consumer', password: '123456' },
+      'student-service': { studentId: 'SV001' },
+      'weather-service': { city: 'Ha Noi' },
+      'payment-service': { method: 'VNPAY', amountVnd: 550000, orderRef: 'ORD-01' },
+      'notification-service': { channel: 'EMAIL', recipient: 'khach@example.com', title: 'Xác nhận', message: 'OK' },
+      'shipping-service': { carrier: 'GHN', city: 'Da Nang', weightKg: 2.0 },
+      'order-composite-service': { productId: 'SP01', quantity: 1, address: 'Hà Nội' },
+      'currency-service': { amount: 100, fromCurrency: 'USD' },
+      'crm-service': { customerId: 'KH001' }
+    };
+    const testBox = document.getElementById('contract-test-input');
+    if (testBox) {
+      testBox.value = JSON.stringify(sampleInputs[serviceId] || { message: 'Hello SOA' }, null, 2);
+    }
+    document.getElementById('contract-validate-result')?.classList.add('hidden');
+
     const ev = svc.evaluation || {};
     const criteria = [
       ['1. Chức năng', ev.chucNang || 'Đạt', 95],
@@ -1113,6 +1279,25 @@
           <div class="kpi-progress"><div class="kpi-progress-fill fill-blue" style="width:${score}%"></div></div>
         </div>`)
       .join('');
+
+    const verBadge = document.getElementById('contract-version-badge');
+    const diffEl = document.getElementById('contract-version-diff');
+    if (verBadge && diffEl) {
+      if (serviceId === 'student-service') {
+        verBadge.textContent = 'v1.0 ↔ v2.0';
+        diffEl.innerHTML = `
+          <div class="contract-check-item"><span><code>studentId</code> (v1) → <code>maSinhVien</code> (v2)</span><span class="badge badge-green">Đổi tên có kiểm soát</span></div>
+          <div class="contract-check-item"><span><code>fullName</code> (v1) → <code>hoVaTen</code> (v2)</span><span class="badge badge-amber">Breaking nếu ghi đè v1</span></div>
+          <div class="contract-check-item"><span><code>gpa</code> (v1) → <code>diemTrungBinh</code> (v2)</span><span class="badge badge-blue">Chạy song song 2 endpoint</span></div>
+        `;
+      } else {
+        verBadge.textContent = `v${svc.version}`;
+        diffEl.innerHTML = `
+          <div class="contract-check-item"><span>Endpoint hiện tại</span><code>${escapeHtml(svc.endpoint)}</code></div>
+          <div class="contract-check-item"><span>Khả năng tương thích</span><span class="badge badge-green">Backward-compatible (${escapeHtml((svc.protocols || ['REST/JSON']).join(', '))})</span></div>
+        `;
+      }
+    }
   }
 
   document.getElementById('btn-contract-json').addEventListener('click', () => {
@@ -1127,8 +1312,7 @@
 
   document.getElementById('btn-copy-contract').addEventListener('click', async () => {
     const txt = document.getElementById('contract-json-view').textContent;
-    await navigator.clipboard.writeText(txt);
-    showToast('Đã sao chép hợp đồng dịch vụ!', 'success');
+    await copyToClipboard(txt, 'Đã sao chép hợp đồng dịch vụ!');
   });
 
   document.getElementById('registry-filter-bar').addEventListener('click', (e) => {
@@ -1201,6 +1385,7 @@
     state.boundService = svc;
     renderBoundInfo();
     renderDynamicConsumerForm(svc);
+    updateLiveRequestPreview(true);
   }
 
   function renderBoundInfo() {
@@ -1304,9 +1489,18 @@
         </div>
       `;
     } else if (svc.id === 'shipping-service') {
+      const recentShip = (state.dbSummary?.shipments || []).map((s) => s.trackingCode);
+      const firstCode = recentShip[0] || 'GHN-00001';
       container.innerHTML = `
         <div class="form-grid">
-          <div class="form-row">
+          <div class="form-row full">
+            <label>Thao tác nghiệp vụ (Operation)</label>
+            <select id="param-ship-mode">
+              <option value="quote">1. Báo giá &amp; Tạo vận đơn mới (/v1/quote)</option>
+              <option value="track">2. Tra cứu hành trình vận đơn (/v1/track)</option>
+            </select>
+          </div>
+          <div class="form-row" data-ship-group="quote">
             <label>Đơn vị vận chuyển</label>
             <select id="param-ship-carrier">
               <option value="GHN">Giao Hàng Nhanh (GHN)</option>
@@ -1314,7 +1508,7 @@
               <option value="VIETTEL_POST">Viettel Post</option>
             </select>
           </div>
-          <div class="form-row">
+          <div class="form-row" data-ship-group="quote">
             <label>Tỉnh / Thành phố nhận</label>
             <select id="param-ship-city">
               <option value="Ha Noi">Hà Nội</option>
@@ -1324,12 +1518,25 @@
               <option value="Hai Phong">Hải Phòng</option>
             </select>
           </div>
-          <div class="form-row full">
+          <div class="form-row full" data-ship-group="quote">
             <label>Trọng lượng kiện hàng (kg)</label>
             <input type="number" id="param-ship-weight" value="2.5" min="0.5" step="0.5" />
           </div>
+          <div class="form-row full hidden" data-ship-group="track">
+            <label>Mã vận đơn cần tra cứu (trackingCode)</label>
+            <input type="text" id="param-ship-tracking" list="ship-tracking-list" value="${escapeHtml(firstCode)}" placeholder="vd: GHN-123456" />
+            <datalist id="ship-tracking-list">
+              ${recentShip.map((c) => `<option value="${escapeHtml(c)}"></option>`).join('')}
+            </datalist>
+          </div>
         </div>
       `;
+      const modeSel = document.getElementById('param-ship-mode');
+      modeSel?.addEventListener('change', () => {
+        const isTrack = modeSel.value === 'track';
+        container.querySelectorAll('[data-ship-group="quote"]').forEach((el) => el.classList.toggle('hidden', isTrack));
+        container.querySelectorAll('[data-ship-group="track"]').forEach((el) => el.classList.toggle('hidden', !isTrack));
+      });
     } else if (svc.id === 'order-composite-service') {
       container.innerHTML = `
         <div class="form-grid">
@@ -1348,6 +1555,35 @@
         </div>
       `;
       syncConsumerDynamicOptions();
+    } else if (svc.id === 'currency-service' || (svc.endpoint && svc.endpoint.includes('/currency/'))) {
+      container.innerHTML = `
+        <div class="form-grid">
+          <div class="form-row">
+            <label>Loại ngoại tệ (fromCurrency)</label>
+            <select id="param-fx-currency">
+              <option value="USD">USD (Đô la Mỹ)</option>
+              <option value="EUR">EUR (Euro)</option>
+              <option value="JPY">JPY (Yên Nhật)</option>
+              <option value="GBP">GBP (Bảng Anh)</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label>Số tiền cần quy đổi (amount)</label>
+            <input type="number" id="param-fx-amount" value="100" min="1" step="10" />
+          </div>
+        </div>
+      `;
+    } else if (svc.id === 'crm-service' || (svc.endpoint && svc.endpoint.includes('/crm/'))) {
+      container.innerHTML = `
+        <div class="form-row">
+          <label>Mã khách hàng CRM (customerId)</label>
+          <select id="param-crm-id">
+            <option value="KH001">KH001 - Khách hàng VIP Platinum</option>
+            <option value="KH002">KH002 - Khách hàng Thành viên Gold</option>
+            <option value="KH009">KH009 - Khách hàng Doanh nghiệp VIP</option>
+          </select>
+        </div>
+      `;
     } else {
       container.innerHTML = `
         <div class="form-row">
@@ -1387,6 +1623,9 @@
       };
     }
     if (svc.id === 'shipping-service') {
+      if (document.getElementById('param-ship-mode')?.value === 'track') {
+        return { trackingCode: document.getElementById('param-ship-tracking')?.value.trim() || '' };
+      }
       return {
         carrier: document.getElementById('param-ship-carrier').value,
         city: document.getElementById('param-ship-city').value,
@@ -1398,6 +1637,17 @@
         productId: document.getElementById('param-productId').value,
         quantity: Number(document.getElementById('param-quantity').value || 1),
         address: document.getElementById('param-address').value.trim()
+      };
+    }
+    if (svc.id === 'currency-service' || (svc.endpoint && svc.endpoint.includes('/currency/'))) {
+      return {
+        fromCurrency: document.getElementById('param-fx-currency')?.value || 'USD',
+        amount: Number(document.getElementById('param-fx-amount')?.value || 100)
+      };
+    }
+    if (svc.id === 'crm-service' || (svc.endpoint && svc.endpoint.includes('/crm/'))) {
+      return {
+        customerId: document.getElementById('param-crm-id')?.value || 'KH001'
       };
     }
     return { message: document.getElementById('param-message')?.value || 'Hello SOA' };
@@ -1557,10 +1807,41 @@ ${fields}
           <strong>Vận đơn ${escapeHtml(parsedJson.carrier)} · ${escapeHtml(parsedJson.destinationCity)}</strong>
           <span class="badge badge-blue">${escapeHtml(parsedJson.status)}</span>
         </div>
+        ${parsedJson.stageNote ? `<div class="muted mb-10">${escapeHtml(parsedJson.stageNote)}</div>` : ''}
         <div class="visual-kv-grid">
           <div class="visual-kv"><div class="visual-kv-label">Mã vận đơn</div><div class="visual-kv-val"><code>${escapeHtml(parsedJson.trackingCode)}</code></div></div>
           <div class="visual-kv"><div class="visual-kv-label">Cước vận chuyển</div><div class="visual-kv-val">${Number(parsedJson.shippingFeeVnd).toLocaleString('vi-VN')} đ</div></div>
           <div class="visual-kv"><div class="visual-kv-label">Dự kiến giao</div><div class="visual-kv-val">${escapeHtml(parsedJson.estimatedDays)} ngày (${escapeHtml(parsedJson.weightKg)} kg)</div></div>
+        </div>
+      `;
+      card.classList.remove('hidden');
+      return;
+    }
+
+    if (parsedJson.convertedVnd !== undefined) {
+      card.innerHTML = `
+        <div class="visual-result-header">
+          <strong>Quy đổi Ngoại tệ (${escapeHtml(parsedJson.fromCurrency)} → VND)</strong>
+          <span class="badge badge-green">1 ${escapeHtml(parsedJson.fromCurrency)} = ${Number(parsedJson.exchangeRate).toLocaleString('vi-VN')} đ</span>
+        </div>
+        <div class="visual-kv-grid">
+          <div class="visual-kv"><div class="visual-kv-label">Số tiền gốc</div><div class="visual-kv-val">${escapeHtml(parsedJson.amount)} ${escapeHtml(parsedJson.fromCurrency)}</div></div>
+          <div class="visual-kv"><div class="visual-kv-label">Thành tiền VND</div><div class="visual-kv-val"><strong>${Number(parsedJson.convertedVnd).toLocaleString('vi-VN')} đ</strong></div></div>
+        </div>
+      `;
+      card.classList.remove('hidden');
+      return;
+    }
+
+    if (parsedJson.customerId && parsedJson.tier) {
+      card.innerHTML = `
+        <div class="visual-result-header">
+          <strong>Hồ sơ CRM ${escapeHtml(parsedJson.customerId)}</strong>
+          <span class="badge badge-purple">Hạng ${escapeHtml(parsedJson.tier)}</span>
+        </div>
+        <div class="visual-kv-grid">
+          <div class="visual-kv"><div class="visual-kv-label">Điểm tích lũy</div><div class="visual-kv-val">${Number(parsedJson.loyaltyPoints).toLocaleString('vi-VN')} điểm</div></div>
+          <div class="visual-kv"><div class="visual-kv-label">Ưu đãi chiết khấu</div><div class="visual-kv-val">${escapeHtml(parsedJson.discountPercent)}%</div></div>
         </div>
       `;
       card.classList.remove('hidden');
@@ -1604,7 +1885,132 @@ ${fields}
       const ver = document.getElementById('param-student-version')?.value;
       if (ver === 'v2') return '/services/student/v2/lookup';
     }
+    if (svc.id === 'shipping-service') {
+      if (document.getElementById('param-ship-mode')?.value === 'track') {
+        return '/services/shipping/v1/track';
+      }
+    }
     return svc.endpoint;
+  }
+
+  function buildConsumerHeaders(format, channel) {
+    const headers = {
+      'Content-Type': format === 'xml' ? 'application/xml' : 'application/json',
+      Accept: format === 'xml' ? 'application/xml' : 'application/json',
+      'X-Consumer-Channel': channel
+    };
+    if (state.token) headers['Authorization'] = `Bearer ${state.token}`;
+    return headers;
+  }
+
+  function updateLiveRequestPreview(syncEditor = false) {
+    const svc = state.boundService;
+    const reqBox = document.getElementById('inspector-request');
+    const editorEl = document.getElementById('inspector-request-editor');
+    if (!svc || !reqBox) return;
+
+    const format = document.getElementById('consumer-format')?.value || 'json';
+    const channel = document.getElementById('consumer-channel')?.value || 'Web Portal';
+    const payloadObj = buildConsumerPayload(svc);
+    const endpointPath = resolveEndpoint(svc);
+    const targetUrl = apiUrl(`${endpointPath}?format=${format}`);
+    const bodyText = format === 'xml' ? payloadToSoapXml(svc.id, payloadObj) : JSON.stringify(payloadObj, null, 2);
+    const headers = buildConsumerHeaders(format, channel);
+
+    state.lastReqBodyText = bodyText;
+    state.lastCurl = `curl -X POST "${targetUrl}" \\\n  -H "Content-Type: ${headers['Content-Type']}" \\\n  -H "Accept: ${headers.Accept}" \\\n  -H "X-Consumer-Channel: ${channel}"${state.token ? ` \\\n  -H "Authorization: Bearer ${state.token}"` : ''} \\\n  -d '${bodyText.replace(/'/g, "'\\''")}'`;
+
+    if (syncEditor && editorEl) {
+      editorEl.value = bodyText;
+    }
+
+    if (state.reqViewMode === 'curl') {
+      reqBox.textContent = state.lastCurl;
+    } else {
+      reqBox.textContent = `POST ${targetUrl}\nHeaders: ${JSON.stringify(headers, null, 2)}\n\n${bodyText}`;
+    }
+
+    if (!state.lastRespHeadersText) {
+      const metaEl = document.getElementById('inspector-meta');
+      if (metaEl) {
+        metaEl.innerHTML = `
+          <span>Endpoint: <code>${escapeHtml(endpointPath)}</code></span>
+          <span>Protocol: <strong>${format === 'xml' ? 'SOAP/XML' : 'REST/JSON'}</strong></span>
+          <span>Latency: —</span>
+          <span>SLA: ≤ 150ms</span>
+          <span>Size: ${bodyText.length} B (req)</span>
+        `;
+      }
+    }
+  }
+
+  function setReqViewMode(mode) {
+    state.reqViewMode = mode;
+    const reqBox = document.getElementById('inspector-request');
+    const editorEl = document.getElementById('inspector-request-editor');
+    document.getElementById('req-tab-preview')?.classList.toggle('btn-active-choice', mode === 'preview');
+    document.getElementById('req-tab-preview')?.classList.toggle('btn-outline', mode !== 'preview');
+    document.getElementById('req-tab-edit')?.classList.toggle('btn-active-choice', mode === 'edit');
+    document.getElementById('req-tab-edit')?.classList.toggle('btn-outline', mode !== 'edit');
+    document.getElementById('req-tab-curl')?.classList.toggle('btn-active-choice', mode === 'curl');
+    document.getElementById('req-tab-curl')?.classList.toggle('btn-outline', mode !== 'curl');
+
+    if (mode === 'edit') {
+      reqBox?.classList.add('hidden');
+      editorEl?.classList.remove('hidden');
+      if (editorEl && !editorEl.value.trim()) editorEl.value = state.lastReqBodyText || '';
+    } else {
+      editorEl?.classList.add('hidden');
+      reqBox?.classList.remove('hidden');
+      updateLiveRequestPreview(false);
+    }
+  }
+
+  function setRespViewMode(mode) {
+    state.respViewMode = mode;
+    const bodyEl = document.getElementById('inspector-response');
+    const hdrEl = document.getElementById('inspector-resp-headers');
+    const chkEl = document.getElementById('inspector-resp-contract');
+    document.getElementById('resp-tab-body')?.classList.toggle('btn-active-choice', mode === 'body');
+    document.getElementById('resp-tab-body')?.classList.toggle('btn-outline', mode !== 'body');
+    document.getElementById('resp-tab-headers')?.classList.toggle('btn-active-choice', mode === 'headers');
+    document.getElementById('resp-tab-headers')?.classList.toggle('btn-outline', mode !== 'headers');
+    document.getElementById('resp-tab-contract')?.classList.toggle('btn-active-choice', mode === 'contract');
+    document.getElementById('resp-tab-contract')?.classList.toggle('btn-outline', mode !== 'contract');
+
+    bodyEl?.classList.toggle('hidden', mode !== 'body');
+    hdrEl?.classList.toggle('hidden', mode !== 'headers');
+    chkEl?.classList.toggle('hidden', mode !== 'contract');
+  }
+
+  function renderResponseContractCheck(svc, parsedJson, status) {
+    const chkEl = document.getElementById('inspector-resp-contract');
+    if (!chkEl) return;
+    if (!svc || !parsedJson || typeof parsedJson !== 'object') {
+      chkEl.innerHTML = '<div class="muted">Thực thi bằng định dạng REST/JSON để kiểm tra đối chiếu các trường dữ liệu với Output Contract.</div>';
+      return;
+    }
+    const outputSchema = svc.contract?.outputSchema || svc.contract?.output || {};
+    const expectedKeys = Object.keys(outputSchema);
+    if (!expectedKeys.length) {
+      chkEl.innerHTML = `<div class="muted">Dịch vụ <code>${escapeHtml(svc.id)}</code> trả về ${Object.keys(parsedJson).length} trường JSON (HTTP ${status}).</div>`;
+      return;
+    }
+    const rows = expectedKeys.map((k) => {
+      const present = Object.prototype.hasOwnProperty.call(parsedJson, k);
+      return `<div class="contract-check-item">
+        <span><code>${escapeHtml(k)}</code> <span class="muted">(${escapeHtml(String(outputSchema[k]))})</span></span>
+        <span class="badge ${present ? 'badge-green' : 'badge-red'}">${present ? '✓ Khớp' : '✕ Thiếu'}</span>
+      </div>`;
+    }).join('');
+    const matched = expectedKeys.filter((k) => Object.prototype.hasOwnProperty.call(parsedJson, k)).length;
+    chkEl.innerHTML = `
+      <div class="visual-result-header">
+        <strong>Đối chiếu Output Contract (<code>${escapeHtml(svc.id)}</code>)</strong>
+        <span class="badge ${matched === expectedKeys.length ? 'badge-green' : 'badge-amber'}">${matched}/${expectedKeys.length} trường khớp</span>
+      </div>
+      <div class="contract-check-list">${rows}</div>
+    `;
   }
 
   async function executeBoundService(overridePayload = null, overrideFormat = null, recordHistory = true) {
@@ -1615,24 +2021,24 @@ ${fields}
 
     const format = overrideFormat || document.getElementById('consumer-format').value;
     const channel = document.getElementById('consumer-channel').value;
+    const editorEl = document.getElementById('inspector-request-editor');
+    const useCustomRaw = state.reqViewMode === 'edit' && !overridePayload && editorEl && editorEl.value.trim().length > 0;
+
     const payloadObj = overridePayload || buildConsumerPayload(svc);
     const endpointPath = resolveEndpoint(svc);
-
     const targetUrl = apiUrl(`${endpointPath}?format=${format}`);
-    const requestBody = format === 'xml' ? payloadToSoapXml(svc.id, payloadObj) : JSON.stringify(payloadObj, null, 2);
-    const headers = {
-      'Content-Type': format === 'xml' ? 'application/xml' : 'application/json',
-      Accept: format === 'xml' ? 'application/xml' : 'application/json',
-      'X-Consumer-Channel': channel
-    };
-    if (state.token) {
-      headers['Authorization'] = `Bearer ${state.token}`;
-    }
+    const requestBody = useCustomRaw
+      ? editorEl.value
+      : (format === 'xml' ? payloadToSoapXml(svc.id, payloadObj) : JSON.stringify(payloadObj, null, 2));
+    const headers = buildConsumerHeaders(format, channel);
 
+    state.lastReqBodyText = requestBody;
     state.lastCurl = `curl -X POST "${targetUrl}" \\\n  -H "Content-Type: ${headers['Content-Type']}" \\\n  -H "Accept: ${headers.Accept}" \\\n  -H "X-Consumer-Channel: ${channel}"${state.token ? ` \\\n  -H "Authorization: Bearer ${state.token}"` : ''} \\\n  -d '${requestBody.replace(/'/g, "'\\''")}'`;
 
     document.getElementById('inspector-request').textContent =
-      `POST ${targetUrl}\nHeaders: ${JSON.stringify(headers, null, 2)}\n\n${requestBody}`;
+      state.reqViewMode === 'curl'
+        ? state.lastCurl
+        : `POST ${targetUrl}\nHeaders: ${JSON.stringify(headers, null, 2)}\n\n${requestBody}`;
 
     const started = performance.now();
     let res;
@@ -1646,6 +2052,12 @@ ${fields}
       return { status: 0, ok: false };
     }
     const elapsed = Math.round(performance.now() - started);
+
+    const hdrLines = [`HTTP/1.1 ${res.status} ${res.statusText || (res.ok ? 'OK' : 'ERROR')}`];
+    res.headers.forEach((v, k) => hdrLines.push(`${k}: ${v}`));
+    state.lastRespHeadersText = hdrLines.join('\n');
+    const hdrEl = document.getElementById('inspector-resp-headers');
+    if (hdrEl) hdrEl.textContent = state.lastRespHeadersText;
 
     let parsedJson = null;
     if (format === 'json') {
@@ -1672,16 +2084,23 @@ ${fields}
     badge.className = 'badge ' + (res.ok ? 'badge-green' : 'badge-red');
     badge.textContent = `HTTP ${res.status} ${res.ok ? 'OK' : 'ERROR'}`;
 
+    const slaOk = elapsed <= 150;
+    const byteSize = new Blob([rawResp]).size;
     document.getElementById('inspector-meta').innerHTML = `
       <span>Endpoint: <code>${escapeHtml(endpointPath)}</code></span>
       <span>Protocol: <strong>${format === 'xml' ? 'SOAP/XML' : 'REST/JSON'}</strong></span>
       <span>Latency: <strong>${elapsed} ms</strong></span>
+      <span>SLA: <strong style="color:${slaOk ? 'var(--green)' : 'var(--amber)'}">${slaOk ? 'Đạt ≤150ms' : 'Vượt 150ms'}</strong></span>
+      <span>Size: <strong>${byteSize} B</strong></span>
     `;
 
     const formattedResp = parsedJson ? JSON.stringify(parsedJson, null, 2) : rawResp;
     state.lastResponseText = formattedResp;
-    document.getElementById('inspector-response').textContent = formattedResp;
+    state.lastRespParsed = parsedJson;
+    state.lastRespEndpoint = endpointPath;
+    document.getElementById('inspector-response').innerHTML = highlightPayloadHtml(formattedResp, format === 'xml');
 
+    renderResponseContractCheck(svc, parsedJson, res.status);
     renderVisualResult(svc.id, parsedJson, res.status);
     if (recordHistory) addHistoryItem(svc.id, format, payloadObj);
     await refreshAll();
@@ -1808,6 +2227,7 @@ ${fields}
         const actionBtn = isRefunded
           ? '<span class="muted">Đã hoàn tiền &amp; kho</span>'
           : `<button type="button" class="btn btn-xs btn-outline" data-refund-order="${escapeHtml(o.orderId)}">↺ Hoàn tiền &amp; Hoàn kho</button>`;
+        const invBtn = `<button type="button" class="btn btn-xs btn-outline" data-order-invoice="${escapeHtml(o.orderId)}">🧾 Hóa đơn</button>`;
         const shipBtn = o.trackingCode
           ? `<button type="button" class="btn btn-xs btn-outline" data-track-ship="${escapeHtml(o.trackingCode)}">🚚 Vận đơn</button>`
           : '';
@@ -1818,25 +2238,36 @@ ${fields}
               Tổng: <strong>${Number(o.totalAmountVnd).toLocaleString('vi-VN')} đ</strong> · Vận đơn: <code>${escapeHtml(o.trackingCode || '—')}</code> · Giao: ${escapeHtml(o.address)}
             </div>
           </div>
-          <div class="btn-group">${shipBtn}${actionBtn}</div>
+          <div class="btn-group">${invBtn}${shipBtn}${actionBtn}</div>
         </div>`;
       })
       .join('');
 
+    listEl.querySelectorAll('[data-order-invoice]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const ord = state.orders.find((x) => x.orderId === btn.dataset.orderInvoice);
+        if (!ord) return;
+        const unitPrice = ord.quantity > 0 ? Math.round(ord.totalAmountVnd / ord.quantity) : ord.totalAmountVnd;
+        openRecordDetailModal(`Hóa đơn Điện tử ${ord.orderId}`, {
+          invoiceNo: `INV-${ord.orderId}`,
+          orderId: ord.orderId,
+          product: `${ord.productId} - ${ord.productName}`,
+          quantity: ord.quantity,
+          unitPriceVnd: unitPrice,
+          totalAmountVnd: ord.totalAmountVnd,
+          shippingAddress: ord.address,
+          trackingCode: ord.trackingCode,
+          status: ord.status,
+          issuedAt: ord.createdAt
+        });
+      });
+    });
+
     listEl.querySelectorAll('[data-track-ship]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const tracking = btn.dataset.trackShip;
-        const role = state.currentUser?.role || 'CONSUMER';
-        if (role === 'PROVIDER' || role === 'REGISTRY' || role === 'GOVERNANCE') {
-          state.activeDbTable = 'shipments';
-          state.highlightTrackingCode = tracking;
-          renderDatabaseTab();
-          switchTab('database');
-        } else {
-          bindServiceInConsumer('shipping-service');
-          switchTab('consumer');
-          showToast(`Mã vận đơn của bạn là ${tracking}.`, 'info');
-        }
+        switchTab('consumer-receipts');
+        showToast(`Đang xem hành trình vận đơn ${tracking} của bạn.`, 'info');
       });
     });
 
@@ -2022,8 +2453,7 @@ ${fields}
       showToast('Hãy gửi ít nhất 1 request trước khi copy cURL.', 'warn');
       return;
     }
-    await navigator.clipboard.writeText(state.lastCurl);
-    showToast('Đã sao chép lệnh cURL!', 'success');
+    await copyToClipboard(state.lastCurl, 'Đã sao chép lệnh cURL!');
   });
 
   document.getElementById('btn-copy-resp').addEventListener('click', async () => {
@@ -2031,8 +2461,7 @@ ${fields}
       showToast('Chưa có Response để sao chép.', 'warn');
       return;
     }
-    await navigator.clipboard.writeText(state.lastResponseText);
-    showToast('Đã sao chép Response Payload!', 'success');
+    await copyToClipboard(state.lastResponseText, 'Đã sao chép Response Payload!');
   });
 
   // =========================================================================
@@ -2076,7 +2505,11 @@ ${fields}
         bindServiceInConsumer('order-composite-service');
         await executeBoundService({ productId: 'SP01', quantity: 2, address: 'TP.HCM' }, 'json');
       }
-      switchTab('consumer');
+      if ((state.currentUser?.role || '') === 'CONSUMER') {
+        switchTab('consumer');
+      } else {
+        document.getElementById('trace-filter-bar')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
       showToast('Đã chạy kịch bản demo thành công!', 'success');
     });
   });
@@ -2169,6 +2602,9 @@ ${fields}
     if (el && res) {
       const badgeCls = res.ok ? 'badge-green' : 'badge-purple';
       el.innerHTML = `<span class="badge ${badgeCls}">${escapeHtml(label)}</span>`;
+      state.fixedFaults.add(fault);
+      const pill = document.getElementById('faultlab-summary-pill');
+      if (pill) pill.textContent = `Đã kiểm chứng: ${state.fixedFaults.size}/6`;
     }
     await refreshAll();
   }
@@ -2262,9 +2698,37 @@ ${fields}
     return parts[0].slice(0, 2).toUpperCase();
   }
 
+  function syncNavMarquees() {
+    document.querySelectorAll('.nav-item .nav-text').forEach((el) => {
+      if (!el.querySelector('.nav-text-inner')) {
+        const text = el.textContent.trim();
+        el.innerHTML = `<span class="nav-text-inner">${escapeHtml(text)}</span>`;
+        el.closest('.nav-item')?.setAttribute('title', text);
+      }
+      const inner = el.querySelector('.nav-text-inner');
+      if (!inner) return;
+      el.classList.remove('is-marquee');
+      el.style.removeProperty('--marquee-shift');
+      const overflow = inner.scrollWidth - el.clientWidth;
+      if (overflow > 2) {
+        el.style.setProperty('--marquee-shift', `-${overflow + 8}px`);
+        el.classList.add('is-marquee');
+      }
+    });
+  }
+
+  window.addEventListener('resize', () => requestAnimationFrame(syncNavMarquees));
+
   function applyRoleWorkspace(user) {
     const role = ROLE_CONFIG[user.role] ? user.role : 'CONSUMER';
     const cfg = ROLE_CONFIG[role];
+
+    const shell = document.getElementById('studio-shell');
+    if (shell) {
+      shell.className = `studio-shell role-theme-${role}`;
+    }
+
+    document.getElementById('btn-auto-tour')?.classList.toggle('hidden', role !== 'GOVERNANCE');
 
     // Sidebar user card
     document.getElementById('user-avatar').textContent = getInitials(user.fullName);
@@ -2272,12 +2736,13 @@ ${fields}
     document.getElementById('user-username-text').textContent = `@${user.username}`;
     document.getElementById('user-role-pill').textContent = role;
 
-    // Filter sidebar navigation strictly for this role
+    // Filter sidebar navigation strictly for this role (zero overlap across roles)
     document.getElementById('nav-role-group-label').textContent = `Không gian ${cfg.name}`;
     navBtns.forEach((btn) => {
       const allowed = (btn.dataset.roles || '').split(',').includes(role);
       btn.classList.toggle('hidden', !allowed);
     });
+    requestAnimationFrame(syncNavMarquees);
 
     // Role Hero Banner
     const hero = document.getElementById('role-hero-banner');
@@ -2296,6 +2761,29 @@ ${fields}
 
     // Open role's primary screen
     switchTab(cfg.defaultTab);
+  }
+
+  async function switchRoleAndGo(targetRole, targetTab = null, afterEnterCb = null) {
+    const cfg = ROLE_CONFIG[targetRole];
+    if (!cfg) return;
+    if (state.currentUser?.role === targetRole) {
+      if (afterEnterCb) afterEnterCb();
+      if (targetTab) switchTab(targetTab);
+      return;
+    }
+    const res = await apiJson('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: cfg.demoUsername, password: '123456', expectedRole: targetRole })
+    });
+    if (!res.ok || !res.data?.user) {
+      showToast(res.data?.error || 'Không thể chuyển vai trò.', 'error');
+      return;
+    }
+    await enterStudio(res.data.user, res.data.token);
+    if (afterEnterCb) afterEnterCb();
+    if (targetTab) switchTab(targetTab);
+    showToast(`Đã chuyển sang không gian ${cfg.name}!`, 'success');
   }
 
   async function enterStudio(user, token) {
@@ -2517,6 +3005,7 @@ ${fields}
                 <td>
                   <div class="btn-group">
                     <button type="button" class="btn btn-xs btn-primary" data-db-lookup-student="${escapeHtml(s.studentId)}">⚡ Tra cứu</button>
+                    <button type="button" class="btn btn-xs btn-outline" data-db-edit-student="${escapeHtml(s.studentId)}">✏ Sửa</button>
                     <button type="button" class="btn btn-xs btn-outline" data-db-del-student="${escapeHtml(s.studentId)}">Xóa</button>
                   </div>
                 </td>
@@ -2541,7 +3030,11 @@ ${fields}
                 <td><span class="badge ${p.stock > 0 ? 'badge-blue' : 'badge-red'}">${p.stock}</span></td>
                 <td><strong>${formatCurrencyVnd(p.priceVnd)}</strong></td>
                 <td>
-                  <button type="button" class="btn btn-xs btn-accent" data-db-order-product="${escapeHtml(p.productId)}">🛒 Đặt thử</button>
+                  <div class="btn-group">
+                    <button type="button" class="btn btn-xs btn-accent" data-db-order-product="${escapeHtml(p.productId)}">🛒 Đặt thử</button>
+                    <button type="button" class="btn btn-xs btn-outline" data-db-edit-product="${escapeHtml(p.productId)}">✏ Sửa</button>
+                    <button type="button" class="btn btn-xs btn-outline" data-db-del-product="${escapeHtml(p.productId)}">Xóa</button>
+                  </div>
                 </td>
               </tr>`).join('')}
           </tbody>
@@ -2645,6 +3138,7 @@ ${fields}
                   <div class="btn-group">
                     <button type="button" class="btn btn-xs btn-outline" data-db-inspect-type="orders" data-db-inspect-idx="${idx}">📄 Xem</button>
                     ${o.trackingCode ? `<button type="button" class="btn btn-xs btn-secondary" data-db-jump-ship="${escapeHtml(o.trackingCode)}">🚚 Vận đơn</button>` : ''}
+                    ${o.status === 'COMPLETED' ? `<button type="button" class="btn btn-xs btn-outline" data-db-refund-order="${escapeHtml(o.orderId)}">↺ Hoàn tiền</button>` : ''}
                   </div>
                 </td>
               </tr>`).join('')}
@@ -2725,24 +3219,67 @@ ${fields}
     tableWrap.innerHTML = renderDbTableRows(state.activeDbTable);
 
     tableWrap.querySelectorAll('[data-db-lookup-student]').forEach((btn) => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', async () => {
         const sid = btn.dataset.dbLookupStudent;
-        bindServiceInConsumer('student-service');
-        const sel = document.getElementById('param-studentId');
-        if (sel) sel.value = sid;
-        switchTab('consumer');
-        showToast(`Đã chọn hồ sơ ${sid} ở Student Service. Nhấn Execute để tra cứu!`, 'info');
+        await switchRoleAndGo('CONSUMER', 'consumer', () => {
+          bindServiceInConsumer('student-service');
+          const sel = document.getElementById('param-studentId');
+          if (sel) sel.value = sid;
+        });
+        showToast(`Đã mở Consumer để tra cứu hồ sơ ${sid}!`, 'info');
       });
     });
 
     tableWrap.querySelectorAll('[data-db-order-product]').forEach((btn) => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', async () => {
         const pid = btn.dataset.dbOrderProduct;
-        bindServiceInConsumer('order-composite-service');
-        const sel = document.getElementById('param-productId');
-        if (sel) sel.value = pid;
-        switchTab('consumer');
-        showToast(`Đã chọn sản phẩm ${pid} ở Order Service. Nhấn Execute để đặt hàng!`, 'info');
+        await switchRoleAndGo('CONSUMER', 'consumer', () => {
+          bindServiceInConsumer('order-composite-service');
+          const sel = document.getElementById('param-productId');
+          if (sel) sel.value = pid;
+        });
+        showToast(`Đã mở Consumer để đặt thử sản phẩm ${pid}!`, 'info');
+      });
+    });
+
+    tableWrap.querySelectorAll('[data-db-edit-student]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const s = (state.dbSummary?.students || []).find((x) => x.studentId === btn.dataset.dbEditStudent);
+        if (!s) return;
+        document.getElementById('db-stu-id').value = s.studentId;
+        document.getElementById('db-stu-name').value = s.fullName;
+        document.getElementById('db-stu-class').value = s.className;
+        document.getElementById('db-stu-major').value = s.major;
+        document.getElementById('db-stu-gpa').value = s.gpa;
+        document.getElementById('db-stu-status').value = s.status;
+        document.getElementById('form-db-student')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showToast(`Đã nạp hồ sơ ${s.studentId} lên form để chỉnh sửa.`, 'info');
+      });
+    });
+
+    tableWrap.querySelectorAll('[data-db-edit-product]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const p = (state.dbSummary?.inventory || []).find((x) => x.productId === btn.dataset.dbEditProduct);
+        if (!p) return;
+        document.getElementById('db-prod-id').value = p.productId;
+        document.getElementById('db-prod-name').value = p.name;
+        document.getElementById('db-prod-stock').value = p.stock;
+        document.getElementById('db-prod-price').value = p.priceVnd;
+        document.getElementById('form-db-product')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showToast(`Đã nạp sản phẩm ${p.productId} lên form để cập nhật.`, 'info');
+      });
+    });
+
+    tableWrap.querySelectorAll('[data-db-del-product]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const pid = btn.dataset.dbDelProduct;
+        const res = await apiJson(`/api/data/products/${encodeURIComponent(pid)}`, { method: 'DELETE' });
+        if (!res.ok) {
+          showToast(res.data?.error || `Không thể xóa ${pid}`, 'error');
+          return;
+        }
+        await refreshAll();
+        showToast(`Đã xóa sản phẩm ${pid} khỏi MySQL!`, 'success');
       });
     });
 
@@ -2784,6 +3321,22 @@ ${fields}
       });
     });
 
+    tableWrap.querySelectorAll('[data-db-refund-order]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const res = await apiJson('/services/order/v1/refund', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ orderId: btn.dataset.dbRefundOrder })
+        });
+        if (!res.ok) {
+          showToast(res.data?.error || 'Hoàn tiền thất bại.', 'error');
+          return;
+        }
+        await refreshAll();
+        showToast(`Đã hoàn tiền đơn ${btn.dataset.dbRefundOrder} và cộng lại tồn kho!`, 'success');
+      });
+    });
+
     tableWrap.querySelectorAll('[data-db-inspect-type]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const type = btn.dataset.dbInspectType;
@@ -2814,6 +3367,10 @@ ${fields}
     roleSwitchModal.querySelectorAll('[data-switch-role]').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.switchRole === currentRole);
     });
+    const fnEl = document.getElementById('edit-prof-fullname');
+    const orgEl = document.getElementById('edit-prof-org');
+    if (fnEl) fnEl.value = u.fullName || '';
+    if (orgEl) orgEl.value = u.organization || '';
     roleSwitchModal.classList.remove('hidden');
   }
 
@@ -2842,20 +3399,8 @@ ${fields}
   roleSwitchModal?.querySelectorAll('[data-switch-role]').forEach((btn) => {
     btn.addEventListener('click', async () => {
       const role = btn.dataset.switchRole;
-      const cfg = ROLE_CONFIG[role];
-      if (!cfg) return;
-      const res = await apiJson('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: cfg.demoUsername, password: '123456', expectedRole: role })
-      });
-      if (!res.ok || !res.data?.user) {
-        showToast(res.data?.error || 'Không thể chuyển vai trò.', 'error');
-        return;
-      }
       roleSwitchModal.classList.add('hidden');
-      await enterStudio(res.data.user, res.data.token);
-      showToast(`Đã chuyển sang vai trò ${cfg.name}!`, 'success');
+      await switchRoleAndGo(role);
     });
   });
 
@@ -2885,8 +3430,11 @@ ${fields}
         </div>
       </div>
     `;
-    const canProvider = ['PROVIDER', 'GOVERNANCE'].includes(state.currentUser?.role || '');
-    document.getElementById('btn-svc-modal-provider')?.classList.toggle('hidden', !canProvider);
+    const probeOut = document.getElementById('svc-modal-probe-out');
+    if (probeOut) {
+      probeOut.classList.add('hidden');
+      probeOut.innerHTML = '';
+    }
     serviceDetailModal.classList.remove('hidden');
   }
 
@@ -2895,26 +3443,679 @@ ${fields}
     if (e.target === serviceDetailModal) serviceDetailModal.classList.add('hidden');
   });
 
-  document.getElementById('btn-svc-modal-consume')?.addEventListener('click', () => {
+  document.getElementById('btn-svc-modal-probe')?.addEventListener('click', async () => {
+    const svc = state.services.find((s) => s.id === state.modalServiceId);
+    const out = document.getElementById('svc-modal-probe-out');
+    if (!svc || !out) return;
+    const samplePayloads = {
+      'auth-service': { username: 'consumer', password: '123456' },
+      'weather-service': { city: 'Ha Noi' },
+      'payment-service': { method: 'VNPAY', amountVnd: 250000, orderRef: 'PROBE-01' },
+      'shipping-service': { carrier: 'GHN', city: 'Da Nang', weightKg: 1.5 },
+      'notification-service': { channel: 'EMAIL', recipient: 'probe@soa.vn', title: 'Health Probe', message: 'Endpoint check' },
+      'student-service': { studentId: 'SV001' },
+      'order-composite-service': { productId: 'SP01', quantity: 1, address: 'Hà Nội' }
+    };
+    let tok = null;
+    if (svc.requiresAuth) tok = await getFreshToken();
+    const t0 = performance.now();
+    const res = await callServiceDirect(svc.endpoint, samplePayloads[svc.id] || { message: 'Endpoint Probe' }, tok);
+    const ms = Math.round(performance.now() - t0);
+    out.innerHTML = `
+      <div class="visual-result-header">
+        <strong>Kết quả Endpoint Probe (<code>${escapeHtml(svc.endpoint)}</code>)</strong>
+        <span class="badge ${res.ok ? 'badge-green' : 'badge-red'}">HTTP ${res.status} · ${ms}ms</span>
+      </div>
+      <pre class="code-box code-sm">${escapeHtml(JSON.stringify(res.data || res.rawText, null, 2))}</pre>
+    `;
+    out.classList.remove('hidden');
+    await refreshAll();
+  });
+
+  document.getElementById('btn-svc-modal-consume')?.addEventListener('click', async () => {
     if (!state.modalServiceId) return;
     const id = state.modalServiceId;
     serviceDetailModal?.classList.add('hidden');
-    bindServiceInConsumer(id);
-    switchTab('consumer');
+    await switchRoleAndGo('CONSUMER', 'consumer', () => bindServiceInConsumer(id));
   });
 
-  document.getElementById('btn-svc-modal-contract')?.addEventListener('click', () => {
+  document.getElementById('btn-svc-modal-contract')?.addEventListener('click', async () => {
     if (!state.modalServiceId) return;
     const id = state.modalServiceId;
     serviceDetailModal?.classList.add('hidden');
-    showContractDetails(id);
-    switchTab('registry');
-    document.getElementById('contract-json-view')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    await switchRoleAndGo('REGISTRY', 'registry-contracts', () => showContractDetails(id));
   });
 
-  document.getElementById('btn-svc-modal-provider')?.addEventListener('click', () => {
+  document.getElementById('btn-svc-modal-provider')?.addEventListener('click', async () => {
     serviceDetailModal?.classList.add('hidden');
-    switchTab('provider');
+    await switchRoleAndGo('PROVIDER', 'provider');
+  });
+
+  // =========================================================================
+  // 12. ROLE-EXCLUSIVE RENDERERS (PROVIDER METRICS, REGISTRY CONTRACTS/AUDIT, CONSUMER RECEIPTS, OPS QOS)
+  // =========================================================================
+  function renderProviderMetrics() {
+    const kpiEl = document.getElementById('provider-metrics-kpis');
+    const hitsEl = document.getElementById('provider-hits-breakdown');
+    const resEl = document.getElementById('provider-resource-summary');
+    if (!kpiEl || !hitsEl || !resEl) return;
+
+    const regCount = state.services.filter((s) => s.registered).length;
+    const totalHits = Object.values(state.serviceStats).reduce((a, b) => a + Number(b || 0), 0);
+    const payments = state.dbSummary?.payments || [];
+    const shipments = state.dbSummary?.shipments || [];
+    const totalPayRevenue = payments.reduce((sum, p) => sum + (Number(p.amountVnd) || 0), 0);
+    const totalShipRevenue = shipments.reduce((sum, s) => sum + (Number(s.shippingFeeVnd) || 0), 0);
+
+    kpiEl.innerHTML = `
+      <div class="metric-item"><span class="muted">Dịch vụ đang bật</span><strong>${regCount} / ${state.services.length}</strong></div>
+      <div class="metric-item"><span class="muted">Tổng lượt phục vụ</span><strong>${totalHits} lượt</strong></div>
+      <div class="metric-item"><span class="muted">Doanh thu Payment</span><strong>${formatCurrencyVnd(totalPayRevenue)}</strong></div>
+      <div class="metric-item"><span class="muted">Doanh thu Shipping</span><strong>${formatCurrencyVnd(totalShipRevenue)}</strong></div>
+    `;
+
+    const maxHits = Math.max(1, ...state.services.map((s) => Number(state.serviceStats[s.id] || 0)));
+    hitsEl.innerHTML = state.services.map((s) => {
+      const h = Number(state.serviceStats[s.id] || 0);
+      const pct = Math.round((h / maxHits) * 100);
+      return `<div class="scenario-item">
+        <div style="flex:1">
+          <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+            <strong>${escapeHtml(s.name)}</strong>
+            <span class="badge badge-blue">${h} lượt</span>
+          </div>
+          <div class="kpi-progress"><div class="kpi-progress-fill fill-blue" style="width:${pct}%"></div></div>
+        </div>
+      </div>`;
+    }).join('');
+
+    const cfg = state.providerConfig;
+    resEl.innerHTML = `
+      <div class="scenario-item"><div><strong>Student Storage Engine</strong><p>${escapeHtml(cfg.studentStorageEngine || 'SQL_LEGACY_V1')}</p></div><span class="badge badge-blue">Storage</span></div>
+      <div class="scenario-item"><div><strong>Weather Self-Healing</strong><p>Node-1: ${cfg.weatherPrimaryUp ? 'ON' : 'OFF'} · Node-2: ${cfg.weatherBackupUp ? 'ON' : 'OFF'}</p></div><span class="badge ${cfg.weatherSelfHealing ? 'badge-green' : 'badge-amber'}">${cfg.weatherSelfHealing ? 'Bật' : 'Tắt'}</span></div>
+      <div class="scenario-item"><div><strong>Bảo mật Token &amp; Saga</strong><p>Token hoạt động: ${state.activeTokensCount} · Hoàn kho Saga: ${cfg.orderEnableCompensation ? 'Bật' : 'Tắt'}</p></div><span class="badge ${cfg.authEnforced ? 'badge-green' : 'badge-red'}">${cfg.authEnforced ? 'Auth ON' : 'Auth OFF'}</span></div>
+    `;
+  }
+
+  function renderRegistryContractsPicker() {
+    const picker = document.getElementById('contract-service-picker');
+    if (!picker || !state.services.length) return;
+    const prev = state.selectedContractId || picker.value;
+    picker.innerHTML = state.services
+      .map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)} (${escapeHtml(s.id)} · v${escapeHtml(s.version)})</option>`)
+      .join('');
+    if (prev && state.services.some((s) => s.id === prev)) {
+      picker.value = prev;
+    } else if (state.services.length) {
+      picker.value = state.services[0].id;
+      showContractDetails(picker.value);
+    }
+  }
+
+  function renderRegistryAudit() {
+    const kpiEl = document.getElementById('registry-audit-kpis');
+    const tbody = document.getElementById('registry-audit-tbody');
+    if (!kpiEl || !tbody) return;
+
+    const regLogs = state.logs.filter((l) => l.stepType === 'REGISTER');
+    const findLogs = state.logs.filter((l) => l.stepType === 'FIND');
+    const q = state.auditSearch.trim().toLowerCase();
+    const combined = state.logs.filter((l) => {
+      if (state.auditFilter === 'REGISTER' && l.stepType !== 'REGISTER') return false;
+      if (state.auditFilter === 'FIND' && l.stepType !== 'FIND') return false;
+      if (l.stepType !== 'REGISTER' && l.stepType !== 'FIND') return false;
+      if (!q) return true;
+      return `${l.actor} ${l.target} ${l.summary}`.toLowerCase().includes(q);
+    });
+    const staleCount = state.services.filter((s) => s.staleEndpoint).length;
+
+    kpiEl.innerHTML = `
+      <div class="metric-item"><span class="muted">Sự kiện REGISTER</span><strong>${regLogs.length}</strong></div>
+      <div class="metric-item"><span class="muted">Sự kiện FIND</span><strong>${findLogs.length}</strong></div>
+      <div class="metric-item"><span class="muted">Dịch vụ đã công bố</span><strong>${state.services.filter((s) => s.registered).length}</strong></div>
+      <div class="metric-item"><span class="muted">Endpoint lỗi thời (Stale)</span><strong>${staleCount}</strong></div>
+    `;
+
+    if (!combined.length) {
+      tbody.innerHTML = '<tr><td colspan="6" class="muted">Chưa có sự kiện REGISTER / FIND nào khớp bộ lọc. Hãy nhấn "Chạy Test Find" hoặc Tìm kiếm ở Danh mục.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = combined.map((l) => `
+      <tr data-audit-log-id="${escapeHtml(l.id)}">
+        <td>${escapeHtml(new Date(l.timestamp).toLocaleTimeString('vi-VN'))}</td>
+        <td>${logBadge(l.stepType)}</td>
+        <td>${escapeHtml(l.actor)}</td>
+        <td><code>${escapeHtml(l.target)}</code></td>
+        <td><span class="badge badge-green">${escapeHtml(l.statusCode)}</span> <span class="muted">${l.latencyMs}ms</span></td>
+        <td>${escapeHtml(l.summary)}</td>
+      </tr>
+    `).join('');
+
+    tbody.querySelectorAll('[data-audit-log-id]').forEach((row) => {
+      row.addEventListener('click', () => openTraceModal(row.dataset.auditLogId));
+    });
+  }
+
+  function renderConsumerReceipts() {
+    const kpiEl = document.getElementById('consumer-receipts-kpis');
+    const payEl = document.getElementById('consumer-payments-list');
+    const shipEl = document.getElementById('consumer-ship-notify-list');
+    if (!kpiEl || !payEl || !shipEl) return;
+
+    const q = state.receiptsSearch.trim().toLowerCase();
+    const payments = filterDbRows(state.dbSummary?.payments || [], q);
+    const shipments = filterDbRows(state.dbSummary?.shipments || [], q);
+    const notifications = filterDbRows(state.dbSummary?.notifications || [], q);
+    const totalPaid = (state.dbSummary?.payments || []).reduce((sum, p) => sum + (Number(p.amountVnd) || 0), 0);
+
+    kpiEl.innerHTML = `
+      <div class="metric-item"><span class="muted">Đơn hàng đã đặt</span><strong>${state.orders.length}</strong></div>
+      <div class="metric-item"><span class="muted">Biên lai thanh toán</span><strong>${payments.length}</strong></div>
+      <div class="metric-item"><span class="muted">Vận đơn đang theo dõi</span><strong>${shipments.length}</strong></div>
+      <div class="metric-item"><span class="muted">Tổng đã thanh toán</span><strong>${formatCurrencyVnd(totalPaid)}</strong></div>
+    `;
+
+    payEl.innerHTML = payments.length
+      ? payments.map((p, idx) => `<div class="order-row-card receipt-clickable" data-receipt-pay-idx="${idx}">
+          <div>
+            <div><code>${escapeHtml(p.transactionId)}</code> · <span class="badge badge-blue">${escapeHtml(p.method)}</span> ${dbStatusBadge(p.status)}</div>
+            <div class="order-row-meta">Số tiền: <strong>${formatCurrencyVnd(p.amountVnd)}</strong> · Mã đơn: ${escapeHtml(p.orderRef || '—')} · ${escapeHtml(p.paidAt)}</div>
+          </div>
+        </div>`).join('')
+      : '<div class="muted">Chưa có giao dịch thanh toán nào khớp bộ lọc.</div>';
+
+    const combined = [
+      ...shipments.map((s, idx) => {
+        const st = String(s.status || '').toUpperCase();
+        const s1 = st === 'READY_FOR_PICKUP' ? 'current' : 'done';
+        const s2 = st === 'IN_TRANSIT' ? 'current' : (st === 'DELIVERED' ? 'done' : '');
+        const s3 = st === 'DELIVERED' ? 'done' : '';
+        return `<div class="order-row-card receipt-clickable" data-receipt-ship-idx="${idx}" style="display:block">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <div>
+              <div><strong>Vận đơn ${escapeHtml(s.trackingCode)}</strong> · <span class="badge badge-purple">${escapeHtml(s.carrier)}</span> ${dbStatusBadge(s.status)}</div>
+              <div class="order-row-meta">Giao tới ${escapeHtml(s.destinationCity)} · ${s.weightKg}kg · Cước ${formatCurrencyVnd(s.shippingFeeVnd)}</div>
+            </div>
+            <button type="button" class="btn btn-xs btn-secondary" data-track-live="${escapeHtml(s.trackingCode)}">🔍 Kiểm tra Live</button>
+          </div>
+          <div class="ship-stepper">
+            <div class="ship-step ${s1}">1. Chờ lấy hàng</div>
+            <div class="ship-step ${s2}">2. Đang giao</div>
+            <div class="ship-step ${s3}">3. Đã giao</div>
+          </div>
+        </div>`;
+      }),
+      ...notifications.map((n, idx) => `<div class="order-row-card receipt-clickable" data-receipt-notify-idx="${idx}">
+        <div>
+          <div><strong>Thông báo ${escapeHtml(n.channel)}</strong> · ${escapeHtml(n.title)} ${dbStatusBadge(n.status)}</div>
+          <div class="order-row-meta">Tới: ${escapeHtml(n.recipient)} · ${escapeHtml(n.deliveredAt)}</div>
+        </div>
+      </div>`)
+    ];
+    shipEl.innerHTML = combined.length ? combined.join('') : '<div class="muted">Chưa có vận đơn hoặc thông báo nào khớp bộ lọc.</div>';
+
+    payEl.querySelectorAll('[data-receipt-pay-idx]').forEach((el) => {
+      el.addEventListener('click', () => openRecordDetailModal('Biên lai Thanh toán', payments[Number(el.dataset.receiptPayIdx)]));
+    });
+    shipEl.querySelectorAll('[data-track-live]').forEach((btn) => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const code = btn.dataset.trackLive;
+        const res = await apiJson('/services/shipping/v1/track', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Consumer-Channel': 'Consumer Tracking' },
+          body: JSON.stringify({ trackingCode: code })
+        });
+        if (res.ok && res.data) {
+          openRecordDetailModal(`Tra cứu Live Vận đơn ${code}`, res.data);
+          await refreshAll();
+        } else {
+          showToast(res.data?.error || 'Không tra cứu được vận đơn.', 'error');
+        }
+      });
+    });
+
+    shipEl.querySelectorAll('[data-receipt-ship-idx]').forEach((el) => {
+      el.addEventListener('click', () => openRecordDetailModal('Chi tiết Vận đơn', shipments[Number(el.dataset.receiptShipIdx)]));
+    });
+    shipEl.querySelectorAll('[data-receipt-notify-idx]').forEach((el) => {
+      el.addEventListener('click', () => openRecordDetailModal('Chi tiết Thông báo', notifications[Number(el.dataset.receiptNotifyIdx)]));
+    });
+  }
+
+  function renderOpsQos() {
+    const matrixEl = document.getElementById('ops-health-matrix');
+    const errEl = document.getElementById('ops-error-logs');
+    const rlChk = document.getElementById('chk-ops-ratelimit');
+    if (!matrixEl || !errEl) return;
+
+    const cfg = state.providerConfig;
+    const activeMs = Number(cfg.simulatedLatencyMs || 0);
+    document.querySelectorAll('#ops-latency-group [data-ops-latency]').forEach((btn) => {
+      btn.className = 'btn btn-xs ' + (Number(btn.dataset.opsLatency) === activeMs ? 'btn-active-choice' : 'btn-outline');
+    });
+    if (rlChk) rlChk.checked = Boolean(cfg.rateLimitEnabled);
+
+    const regServices = state.services.filter((s) => s.registered);
+    matrixEl.innerHTML = regServices.map((s) => `
+      <div class="scenario-item">
+        <div>
+          <strong>${escapeHtml(s.name)}</strong>
+          <p><code>${escapeHtml(s.endpoint)}</code> · v${escapeHtml(s.version)}</p>
+        </div>
+        <div class="btn-group">
+          ${statusBadge(s.status)}
+          ${s.status !== 'UP' ? `<button type="button" class="btn btn-xs btn-secondary" data-ops-heal="${escapeHtml(s.id)}">🩹 Phục hồi UP</button>` : ''}
+        </div>
+      </div>
+    `).join('');
+
+    matrixEl.querySelectorAll('[data-ops-heal]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const sid = btn.dataset.opsHeal;
+        if (sid === 'weather-service') {
+          await apiJson('/api/provider/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ weatherPrimaryUp: true, weatherBackupUp: true, weatherSelfHealing: true }) });
+        } else if (sid === 'student-service') {
+          await apiJson('/api/provider/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ studentStaleEndpoint: false }) });
+        }
+        await apiJson('/api/registry/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: sid, status: 'UP' }) });
+        await refreshAll();
+        showToast(`Đã phục hồi dịch vụ ${sid} về trạng thái UP!`, 'success');
+      });
+    });
+
+    const errors = state.logs.filter((l) => l.statusCode >= 400).slice(0, 10);
+    errEl.innerHTML = errors.length
+      ? errors.map((l) => `<div class="order-row-card" style="cursor:pointer" data-ops-err-id="${escapeHtml(l.id)}">
+          <div>
+            <div><span class="badge badge-red">HTTP ${l.statusCode}</span> <strong>${escapeHtml(l.target)}</strong></div>
+            <div class="order-row-meta">${escapeHtml(l.summary)} · ${l.latencyMs}ms</div>
+          </div>
+        </div>`).join('')
+      : '<div class="muted">Hệ thống chưa ghi nhận lỗi 4xx / 5xx nào gần đây.</div>';
+
+    errEl.querySelectorAll('[data-ops-err-id]').forEach((card) => {
+      card.addEventListener('click', () => openTraceModal(card.dataset.opsErrId));
+    });
+  }
+
+  // Event wiring for newly separated role screens
+  document.getElementById('btn-prov-to-db')?.addEventListener('click', () => switchTab('database'));
+  document.getElementById('btn-prov-metrics-refresh')?.addEventListener('click', refreshAll);
+  document.getElementById('btn-prov-restock-2')?.addEventListener('click', async () => {
+    await apiJson('/api/provider/restock', { method: 'POST' });
+    await refreshAll();
+    showToast('Đã nhập lại tồn kho mặc định!', 'success');
+  });
+
+  document.getElementById('btn-reg-open-contracts')?.addEventListener('click', () => switchTab('registry-contracts'));
+  document.getElementById('btn-back-to-registry')?.addEventListener('click', () => switchTab('registry'));
+  document.getElementById('contract-service-picker')?.addEventListener('change', (e) => showContractDetails(e.target.value));
+  document.getElementById('btn-audit-refresh')?.addEventListener('click', refreshAll);
+  document.getElementById('btn-audit-probe-find')?.addEventListener('click', async () => {
+    await apiJson('/api/registry/services?onlyRegistered=true&logFind=1');
+    await refreshAll();
+    showToast('Đã ghi nhận sự kiện FIND vào Nhật ký Discovery.', 'success');
+  });
+
+  document.getElementById('btn-receipts-new-call')?.addEventListener('click', () => switchTab('consumer'));
+  document.getElementById('btn-receipts-refresh')?.addEventListener('click', refreshAll);
+
+  document.getElementById('ops-latency-group')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-ops-latency]');
+    if (!btn) return;
+    const ms = Number(btn.dataset.opsLatency);
+    updateProviderConfig({ simulatedLatencyMs: ms }, `Đã chỉnh độ trễ Gateway sang ${ms}ms`);
+  });
+
+  document.getElementById('chk-ops-ratelimit')?.addEventListener('change', (e) => {
+    updateProviderConfig({ rateLimitEnabled: e.target.checked }, e.target.checked ? 'Đã bật Rate Limit (5 req/10s)' : 'Đã tắt Rate Limit');
+  });
+
+  document.getElementById('btn-ops-reset-qos')?.addEventListener('click', () => {
+    updateProviderConfig({ simulatedLatencyMs: 0, rateLimitEnabled: false }, 'Đã khôi phục QoS về mặc định (0ms, không giới hạn)');
+  });
+
+  document.getElementById('btn-ops-to-faultlab')?.addEventListener('click', () => switchTab('faultlab'));
+
+  document.getElementById('btn-ops-run-stress')?.addEventListener('click', async () => {
+    const card = document.getElementById('ops-stress-result');
+    const targetPath = document.getElementById('ops-stress-target')?.value || '/services/weather/v1/forecast';
+    const sampleByPath = {
+      '/services/weather/v1/forecast': { city: 'Ha Noi' },
+      '/services/shipping/v1/quote': { carrier: 'GHN', city: 'Da Nang', weightKg: 2.0 },
+      '/services/payment/v1/charge': { method: 'VNPAY', amountVnd: 150000, orderRef: 'STRESS-01' },
+      '/services/student/v1/lookup': { studentId: 'SV001' }
+    };
+    const headers = { 'Content-Type': 'application/json', 'X-Consumer-Channel': 'Ops Stress Test (6x)' };
+    if (targetPath.includes('/student/')) {
+      const tok = await getFreshToken();
+      if (tok) headers['Authorization'] = `Bearer ${tok}`;
+    }
+    const calls = [];
+    for (let i = 1; i <= 6; i++) {
+      const t0 = performance.now();
+      const r = await fetch(apiUrl(`${targetPath}?format=json`), {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(sampleByPath[targetPath] || { city: 'Ha Noi' })
+      });
+      calls.push({ idx: i, status: r.status, ok: r.ok, ms: Math.round(performance.now() - t0) });
+    }
+    const blocked = calls.filter((c) => c.status === 429).length;
+    if (card) {
+      card.innerHTML = `
+        <div class="visual-result-header">
+          <strong>Stress Test 6x trên <code>${escapeHtml(targetPath)}</code></strong>
+          <span class="badge ${blocked > 0 ? 'badge-red' : 'badge-green'}">${blocked > 0 ? `${blocked} request bị chặn 429` : '6/6 thành công'}</span>
+        </div>
+        <div class="visual-kv-grid">
+          ${calls.map((c) => `<div class="visual-kv"><div class="visual-kv-label">Request #${c.idx}</div><div class="visual-kv-val"><span class="badge ${c.ok ? 'badge-green' : 'badge-red'}">HTTP ${c.status}</span> <span class="muted">${c.ms}ms</span></div></div>`).join('')}
+        </div>`;
+      card.classList.remove('hidden');
+    }
+    await refreshAll();
+    showToast(blocked > 0 ? `Rate Limit đã chặn ${blocked} request (HTTP 429)!` : 'Hoàn tất 6/6 request (Bật Rate Limit để test 429).', blocked > 0 ? 'warn' : 'info');
+  });
+
+  // Inspector tabs, live preview listeners, download, clear & role feature handlers
+  document.getElementById('consumer-dynamic-form')?.addEventListener('input', () => updateLiveRequestPreview(state.reqViewMode !== 'edit'));
+  document.getElementById('consumer-dynamic-form')?.addEventListener('change', () => updateLiveRequestPreview(state.reqViewMode !== 'edit'));
+  document.getElementById('consumer-format')?.addEventListener('change', () => updateLiveRequestPreview(true));
+  document.getElementById('consumer-channel')?.addEventListener('change', () => updateLiveRequestPreview(false));
+
+  document.getElementById('req-tab-preview')?.addEventListener('click', () => setReqViewMode('preview'));
+  document.getElementById('req-tab-edit')?.addEventListener('click', () => setReqViewMode('edit'));
+  document.getElementById('req-tab-curl')?.addEventListener('click', () => setReqViewMode('curl'));
+  document.getElementById('resp-tab-body')?.addEventListener('click', () => setRespViewMode('body'));
+  document.getElementById('resp-tab-headers')?.addEventListener('click', () => setRespViewMode('headers'));
+  document.getElementById('resp-tab-contract')?.addEventListener('click', () => setRespViewMode('contract'));
+
+  document.getElementById('btn-copy-req')?.addEventListener('click', async () => {
+    const body = state.reqViewMode === 'edit'
+      ? (document.getElementById('inspector-request-editor')?.value || '')
+      : (state.lastReqBodyText || document.getElementById('inspector-request')?.textContent || '');
+    await copyToClipboard(body, 'Đã sao chép Request Body!');
+  });
+
+  document.getElementById('btn-download-resp')?.addEventListener('click', () => {
+    if (!state.lastResponseText) {
+      showToast('Chưa có Response để tải xuống.', 'warn');
+      return;
+    }
+    const isXml = state.lastResponseText.trim().startsWith('<');
+    const blob = new Blob([state.lastResponseText], { type: isXml ? 'application/xml' : 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `soa-response-${state.boundService?.id || 'api'}.${isXml ? 'xml' : 'json'}`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Đã tải file Response!', 'success');
+  });
+
+  document.getElementById('btn-clear-inspector')?.addEventListener('click', () => {
+    state.lastRespHeadersText = '';
+    state.lastResponseText = '';
+    state.lastRespParsed = null;
+    document.getElementById('resp-status-badge').className = 'badge';
+    document.getElementById('resp-status-badge').textContent = 'Sẵn sàng';
+    document.getElementById('inspector-visual-card').classList.add('hidden');
+    document.getElementById('multichannel-results').classList.add('hidden');
+    document.getElementById('protocol-compare-card').classList.add('hidden');
+    document.getElementById('inspector-response').textContent = 'Đã làm sạch Inspector. Nhấn "⚡ Execute Service" để gọi lại.';
+    document.getElementById('inspector-resp-headers').textContent = '';
+    document.getElementById('inspector-resp-contract').innerHTML = '';
+    updateLiveRequestPreview(true);
+    setRespViewMode('body');
+  });
+
+  function applyConsumerPreset(valid) {
+    const svc = state.boundService;
+    if (!svc) return;
+    if (svc.id === 'payment-service') {
+      document.getElementById('param-pay-method').value = 'VNPAY';
+      document.getElementById('param-pay-amount').value = valid ? '750000' : '-5000';
+      document.getElementById('param-pay-ref').value = valid ? `ORD-${Date.now().toString().slice(-4)}` : '';
+    } else if (svc.id === 'student-service') {
+      const sel = document.getElementById('param-studentId');
+      if (sel) sel.value = valid ? (state.dbSummary?.students?.[0]?.studentId || 'SV001') : 'SV999';
+    } else if (svc.id === 'shipping-service') {
+      document.getElementById('param-ship-weight').value = valid ? '2.5' : '-1';
+    } else if (svc.id === 'notification-service') {
+      document.getElementById('param-notify-recipient').value = valid ? 'khachhang@example.com' : '';
+    } else if (svc.id === 'order-composite-service') {
+      document.getElementById('param-quantity').value = valid ? '1' : '9999';
+    } else if (svc.id === 'auth-service') {
+      document.getElementById('param-username').value = valid ? 'consumer' : 'wrong_user';
+      document.getElementById('param-password').value = valid ? '123456' : 'badpass';
+    }
+    updateLiveRequestPreview(true);
+    showToast(valid ? 'Đã điền bộ dữ liệu chuẩn hợp lệ.' : 'Đã điền dữ liệu gây lỗi — nhấn Execute để kiểm tra mã lỗi HTTP!', valid ? 'info' : 'warn');
+  }
+
+  document.getElementById('btn-consumer-sample-ok')?.addEventListener('click', () => applyConsumerPreset(true));
+  document.getElementById('btn-consumer-sample-err')?.addEventListener('click', () => applyConsumerPreset(false));
+
+  document.getElementById('btn-prov-export-report')?.addEventListener('click', () => {
+    const report = {
+      generatedAt: new Date().toISOString(),
+      servicesCount: state.services.length,
+      serviceStats: state.serviceStats,
+      providerConfig: state.providerConfig,
+      inventory: state.inventory
+    };
+    const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `soa-provider-report-${Date.now()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Đã xuất báo cáo vận hành Provider JSON!', 'success');
+  });
+
+  document.getElementById('btn-validate-contract')?.addEventListener('click', () => {
+    const svc = state.services.find((s) => s.id === state.selectedContractId);
+    const box = document.getElementById('contract-validate-result');
+    const raw = document.getElementById('contract-test-input')?.value || '{}';
+    if (!svc || !box) return;
+
+    let parsed;
+    try {
+      parsed = JSON.parse(raw);
+    } catch (err) {
+      box.innerHTML = `
+        <div class="visual-result-header">
+          <strong>Lỗi cú pháp JSON kiểm thử</strong>
+          <span class="badge badge-red">INVALID JSON</span>
+        </div>
+        <div class="muted">${escapeHtml(err.message)}</div>`;
+      box.classList.remove('hidden');
+      return;
+    }
+
+    const schema = svc.contract?.inputSchema || svc.contract?.input || {};
+    const fields = Object.entries(schema);
+    if (!fields.length) {
+      box.innerHTML = `<div class="visual-result-header"><strong>Kiểm định Contract</strong><span class="badge badge-green">✓ JSON hợp lệ (${Object.keys(parsed).length} trường)</span></div>`;
+      box.classList.remove('hidden');
+      return;
+    }
+
+    let missingCount = 0;
+    const rows = fields.map(([k, v]) => {
+      const ok = Object.prototype.hasOwnProperty.call(parsed, k) && parsed[k] !== '' && parsed[k] !== null;
+      if (!ok) missingCount++;
+      return `<div class="contract-check-item"><span><code>${escapeHtml(k)}</code> <span class="muted">(${escapeHtml(String(v))})</span></span><span class="badge ${ok ? 'badge-green' : 'badge-red'}">${ok ? `✓ ${escapeHtml(String(parsed[k]))}` : '✕ Thiếu / Rỗng'}</span></div>`;
+    }).join('');
+
+    box.innerHTML = `
+      <div class="visual-result-header">
+        <strong>Kiểm định Input Contract: <code>${escapeHtml(svc.id)}</code></strong>
+        <span class="badge ${missingCount === 0 ? 'badge-green' : 'badge-red'}">${missingCount === 0 ? `✓ Hợp lệ (${fields.length}/${fields.length})` : `✕ Thiếu ${missingCount} trường`}</span>
+      </div>
+      <div class="contract-check-list">${rows}</div>`;
+    box.classList.remove('hidden');
+  });
+
+  document.getElementById('btn-clear-faultlab')?.addEventListener('click', () => {
+    const faults = ['no-auth', 'bad-tx', 'timeout', 'breaking', 'stale', 'ratelimit'];
+    faults.forEach((f) => {
+      const b = document.getElementById(`fault-before-${f}`);
+      const a = document.getElementById(`fault-after-${f}`);
+      if (b) b.textContent = 'Chưa chạy thử';
+      if (a) a.textContent = 'Chưa kiểm chứng';
+    });
+    state.fixedFaults.clear();
+    const pill = document.getElementById('faultlab-summary-pill');
+    if (pill) pill.textContent = 'Đã kiểm chứng: 0/6';
+    showToast('Đã xóa kết quả Fault Lab!', 'info');
+  });
+
+  document.querySelectorAll('[data-consumer-quick]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const key = btn.dataset.consumerQuick;
+      if (key === 'pay-notify') {
+        await apiJson('/api/workflows/execute', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Consumer-Channel': 'Consumer Quick Flow' },
+          body: JSON.stringify({ steps: ['auth', 'payment', 'notification'], paymentMethod: 'VNPAY', amountVnd: 750000, recipient: 'khachhang@example.com' })
+        });
+      } else if (key === 'ship-weather') {
+        await apiJson('/api/workflows/execute', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Consumer-Channel': 'Consumer Quick Flow' },
+          body: JSON.stringify({ steps: ['shipping', 'weather'], city: 'Da Nang' })
+        });
+      } else if (key === 'order-compensation') {
+        const tok = await getFreshToken();
+        await apiJson('/api/provider/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orderPaymentFail: true, orderEnableCompensation: true }) });
+        await callServiceDirect('/services/order/v1/checkout', { productId: 'SP01', quantity: 2, address: 'TP.HCM' }, tok);
+        await apiJson('/api/provider/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orderPaymentFail: false }) });
+      }
+      await refreshAll();
+      switchTab('consumer-receipts');
+      showToast('Đã chạy kịch bản khách hàng và đồng bộ Biên lai/Vận đơn MySQL!', 'success');
+    });
+  });
+
+  document.getElementById('btn-download-contract')?.addEventListener('click', () => {
+    const content = document.getElementById('contract-json-view')?.textContent || '';
+    if (!state.selectedContractId || !content) return;
+    const ext = state.contractMode === 'wsdl' ? 'wsdl' : 'json';
+    const blob = new Blob([content], { type: ext === 'wsdl' ? 'application/xml' : 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${state.selectedContractId}-contract.${ext}`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast(`Đã tải hợp đồng ${state.selectedContractId}.${ext}!`, 'success');
+  });
+
+  document.getElementById('audit-filter-bar')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-audit-filter]');
+    if (!btn) return;
+    state.auditFilter = btn.dataset.auditFilter;
+    document.querySelectorAll('#audit-filter-bar [data-audit-filter]').forEach((p) => {
+      p.classList.toggle('active', p.dataset.auditFilter === state.auditFilter);
+    });
+    renderRegistryAudit();
+  });
+
+  document.getElementById('audit-search-input')?.addEventListener('input', (e) => {
+    state.auditSearch = e.target.value;
+    renderRegistryAudit();
+  });
+
+  document.getElementById('receipts-search-input')?.addEventListener('input', (e) => {
+    state.receiptsSearch = e.target.value;
+    renderConsumerReceipts();
+  });
+
+  document.getElementById('btn-ops-export-errors')?.addEventListener('click', () => {
+    const errs = state.logs.filter((l) => l.statusCode >= 400);
+    const blob = new Blob([JSON.stringify(errs, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `soa-error-logs-${Date.now()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast(`Đã xuất ${errs.length} sự cố (HTTP 4xx/5xx) ra JSON.`, 'success');
+  });
+
+  document.getElementById('btn-db-export-table')?.addEventListener('click', () => {
+    const table = state.activeDbTable;
+    const rows = state.dbSummary?.[table] || [];
+    const blob = new Blob([JSON.stringify(rows, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `mysql-${table}-${Date.now()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast(`Đã xuất ${rows.length} dòng từ bảng ${table} ra JSON!`, 'success');
+  });
+
+  document.getElementById('provider-filter-bar')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-prov-filter]');
+    if (!btn) return;
+    state.providerFilter = btn.dataset.provFilter;
+    document.querySelectorAll('#provider-filter-bar [data-prov-filter]').forEach((p) => {
+      p.classList.toggle('active', p.dataset.provFilter === state.providerFilter);
+    });
+    renderProvider();
+  });
+
+  document.getElementById('btn-inspector-flip-format')?.addEventListener('click', async () => {
+    const sel = document.getElementById('consumer-format');
+    if (!sel || !state.boundService) return;
+    sel.value = sel.value === 'json' ? 'xml' : 'json';
+    updateLiveRequestPreview(true);
+    await executeBoundService(null, sel.value);
+    showToast(`Đã chuyển định dạng sang ${sel.value === 'xml' ? 'SOAP/XML' : 'REST/JSON'} và gọi lại!`, 'info');
+  });
+
+  document.getElementById('btn-ops-heal-all')?.addEventListener('click', async () => {
+    await apiJson('/api/provider/reset', { method: 'POST' });
+    for (const sid of CORE_SERVICE_IDS) {
+      await apiJson('/api/registry/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: sid, status: 'UP' })
+      });
+    }
+    await refreshAll();
+    showToast('Đã khôi phục toàn bộ Node, Service UP & QoS mặc định!', 'success');
+  });
+
+  document.getElementById('form-edit-profile')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!state.studioToken) return;
+    const fullName = document.getElementById('edit-prof-fullname')?.value.trim() || '';
+    const organization = document.getElementById('edit-prof-org')?.value.trim() || '';
+    const res = await apiJson('/api/auth/profile', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${state.studioToken}`
+      },
+      body: JSON.stringify({ fullName, organization })
+    });
+    if (!res.ok || !res.data?.user) {
+      showToast(res.data?.error || 'Không thể cập nhật hồ sơ.', 'error');
+      return;
+    }
+    state.currentUser = res.data.user;
+    document.getElementById('user-avatar').textContent = getInitials(res.data.user.fullName);
+    document.getElementById('user-fullname').textContent = res.data.user.fullName;
+    document.getElementById('role-modal-user-meta').textContent =
+      `Đang đăng nhập: ${res.data.user.fullName} (@${res.data.user.username}) · Vai trò: ${res.data.user.role}`;
+    await refreshAll();
+    showToast('Đã cập nhật hồ sơ tài khoản vào MySQL!', 'success');
   });
 
   document.getElementById('btn-refresh-db')?.addEventListener('click', async () => {

@@ -613,6 +613,16 @@ public class SoaStateService {
         return toMetadataModel(e);
     }
 
+    @Transactional
+    public synchronized String deleteCustomService(String id) {
+        if (id == null || id.isBlank()) return "NOT_FOUND";
+        String cleanId = id.trim();
+        if (CORE_SERVICE_IDS.contains(cleanId)) return "CORE_PROTECTED";
+        if (!serviceRegistryRepository.existsById(cleanId)) return "NOT_FOUND";
+        serviceRegistryRepository.deleteById(cleanId);
+        return "DELETED";
+    }
+
     public synchronized Map<String, Object> getProviderStateSnapshot() {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("providerConfig", snapshotProviderConfig());
@@ -848,6 +858,24 @@ public class SoaStateService {
         return userRepository.findById(uname).map(this::toUserModel).orElse(null);
     }
 
+    @Transactional
+    public UserAccount updateStudioUserProfile(String authHeader, String fullName, String organization) {
+        String token = extractBearer(authHeader);
+        if (token.isEmpty()) return null;
+        String uname = studioSessions.get(token);
+        if (uname == null) return null;
+        Optional<UserEntity> opt = userRepository.findById(uname);
+        if (opt.isEmpty()) return null;
+        UserEntity entity = opt.get();
+        if (fullName != null && !fullName.trim().isEmpty()) {
+            entity.setFullName(fullName.trim());
+        }
+        if (organization != null && !organization.trim().isEmpty()) {
+            entity.setOrganization(organization.trim());
+        }
+        return toUserModel(userRepository.save(entity));
+    }
+
     public void logoutStudioSession(String authHeader) {
         String token = extractBearer(authHeader);
         if (!token.isEmpty()) studioSessions.remove(token);
@@ -927,6 +955,14 @@ public class SoaStateService {
     }
 
     @Transactional
+    public boolean deleteProduct(String productId) {
+        String id = productId.toUpperCase().trim();
+        if (!inventoryRepository.existsById(id)) return false;
+        inventoryRepository.deleteById(id);
+        return true;
+    }
+
+    @Transactional
     public void savePaymentRecord(String txId, String orderRef, String method, long amountVnd, long feeVnd, String status, String paidAt) {
         paymentRepository.save(new PaymentEntity(txId, orderRef, method, amountVnd, feeVnd, status, paidAt));
     }
@@ -949,6 +985,11 @@ public class SoaStateService {
         if ("READY_FOR_PICKUP".equals(s.getStatus())) s.setStatus("IN_TRANSIT");
         else if ("IN_TRANSIT".equals(s.getStatus())) s.setStatus("DELIVERED");
         return shipmentRepository.save(s);
+    }
+
+    public ShipmentEntity findShipmentByTrackingCode(String trackingCode) {
+        if (trackingCode == null || trackingCode.isBlank()) return null;
+        return shipmentRepository.findById(trackingCode.trim()).orElse(null);
     }
 
     public ShipmentEntity findShipment(String trackingCode) {

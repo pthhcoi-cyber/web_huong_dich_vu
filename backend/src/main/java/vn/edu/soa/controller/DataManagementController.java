@@ -70,6 +70,15 @@ public class DataManagementController {
         return ResponseEntity.ok(Map.of("product", saved));
     }
 
+    @DeleteMapping("/products/{id}")
+    public ResponseEntity<Map<String, Object>> deleteProduct(@PathVariable("id") String id) {
+        boolean deleted = stateService.deleteProduct(id);
+        if (!deleted) {
+            return ResponseEntity.status(404).body(Map.of("error", "Không tìm thấy sản phẩm " + id));
+        }
+        return ResponseEntity.ok(Map.of("deleted", true, "productId", id));
+    }
+
     private String str(Object v) {
         return v == null ? "" : String.valueOf(v).trim();
     }

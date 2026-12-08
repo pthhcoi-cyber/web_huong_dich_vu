@@ -65,6 +65,18 @@ public class AuthController {
         return ResponseEntity.ok(Map.of("user", user));
     }
 
+    @PutMapping("/profile")
+    public ResponseEntity<Map<String, Object>> updateProfile(
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @RequestBody(required = false) Map<String, Object> body) {
+        Map<String, Object> req = body == null ? Map.of() : body;
+        UserAccount updated = stateService.updateStudioUserProfile(authHeader, str(req.get("fullName")), str(req.get("organization")));
+        if (updated == null) {
+            return ResponseEntity.status(401).body(Map.of("error", "Phiên đăng nhập không hợp lệ."));
+        }
+        return ResponseEntity.ok(Map.of("message", "Đã cập nhật hồ sơ vào MySQL!", "user", updated));
+    }
+
     @PostMapping("/logout")
     public ResponseEntity<Map<String, Object>> logout(@RequestHeader(value = "Authorization", required = false) String authHeader) {
         stateService.logoutStudioSession(authHeader);

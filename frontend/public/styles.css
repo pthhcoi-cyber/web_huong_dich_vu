@@ -118,7 +118,7 @@ body {
 }
 
 .studio-sidebar {
-  width: 268px;
+  width: 304px;
   flex-shrink: 0;
   background: var(--sidebar-bg);
   color: #f8fafc;
@@ -177,22 +177,35 @@ body {
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 11px;
+  gap: 9px;
+  padding: 10px 10px;
   border-radius: 10px;
   border: 1px solid transparent;
   background: transparent;
   color: var(--sidebar-text);
   font-family: inherit;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   text-align: left;
+  min-width: 0;
   transition: all 0.16s ease;
 }
 
-.nav-icon { font-size: 15px; width: 20px; text-align: center; opacity: 0.85; }
-.nav-text { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nav-icon { font-size: 15px; width: 20px; text-align: center; opacity: 0.85; flex-shrink: 0; }
+.nav-text { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: clip; position: relative; }
+.nav-text-inner { display: inline-block; white-space: nowrap; will-change: transform; }
+.nav-text.is-marquee .nav-text-inner {
+  animation: navMarqueeSlide 6.5s ease-in-out infinite alternate;
+}
+.nav-item:hover .nav-text.is-marquee .nav-text-inner {
+  animation-play-state: paused;
+}
+
+@keyframes navMarqueeSlide {
+  0%, 16% { transform: translateX(0); }
+  84%, 100% { transform: translateX(var(--marquee-shift, -40px)); }
+}
 
 .nav-badge, .nav-role {
   font-family: 'JetBrains Mono', monospace;
@@ -201,6 +214,7 @@ body {
   border-radius: 999px;
   background: rgba(148, 163, 184, 0.16);
   color: #cbd5e1;
+  flex-shrink: 0;
 }
 
 .nav-item:hover {
@@ -1147,7 +1161,7 @@ input:focus, select:focus { outline: none; border-color: var(--primary); box-sha
 }
 
 .user-meta { min-width: 0; flex: 1; }
-.user-fullname { font-size: 13px; font-weight: 700; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.user-fullname { font-size: 13px; font-weight: 700; color: #f8fafc; white-space: normal; line-height: 1.25; }
 .user-sub-row { display: flex; align-items: center; gap: 6px; margin-top: 2px; font-size: 11px; color: #94a3b8; }
 
 .user-role-pill {
@@ -1393,6 +1407,187 @@ input:focus, select:focus { outline: none; border-color: var(--primary); box-sha
   background: var(--primary-soft) !important;
   transition: background-color 0.4s ease;
 }
+
+/* ==================== DISTINCT VISUAL IDENTITY PER ROLE ==================== */
+#studio-shell.role-theme-PROVIDER .studio-sidebar {
+  background: linear-gradient(180deg, #0b162c 0%, #0f172a 100%);
+  border-right-color: rgba(59, 130, 246, 0.25);
+}
+#studio-shell.role-theme-PROVIDER .user-avatar {
+  background: linear-gradient(135deg, #2563eb, #0ea5e9);
+}
+#studio-shell.role-theme-PROVIDER .nav-item.active {
+  background: rgba(37, 99, 235, 0.28);
+  border-color: rgba(96, 165, 250, 0.45);
+}
+
+#studio-shell.role-theme-REGISTRY .studio-sidebar {
+  background: linear-gradient(180deg, #092222 0%, #0d1b20 100%);
+  border-right-color: rgba(20, 184, 166, 0.28);
+}
+#studio-shell.role-theme-REGISTRY .user-avatar {
+  background: linear-gradient(135deg, #0d9488, #10b981);
+}
+#studio-shell.role-theme-REGISTRY .user-role-pill {
+  background: rgba(20, 184, 166, 0.25);
+  color: #5eead4;
+  border-color: rgba(45, 212, 191, 0.4);
+}
+#studio-shell.role-theme-REGISTRY .nav-item.active {
+  background: rgba(13, 148, 136, 0.28);
+  border-color: rgba(45, 212, 191, 0.45);
+}
+#studio-shell.role-theme-REGISTRY .role-hero-badge {
+  background: var(--secondary-soft);
+  color: var(--secondary);
+  border-color: rgba(20, 184, 166, 0.4);
+}
+
+#studio-shell.role-theme-CONSUMER .studio-sidebar {
+  background: linear-gradient(180deg, #1b1133 0%, #131126 100%);
+  border-right-color: rgba(139, 92, 246, 0.28);
+}
+#studio-shell.role-theme-CONSUMER .user-avatar {
+  background: linear-gradient(135deg, #7c3aed, #ec4899);
+}
+#studio-shell.role-theme-CONSUMER .user-role-pill {
+  background: rgba(139, 92, 246, 0.26);
+  color: #ddd6fe;
+  border-color: rgba(167, 139, 250, 0.4);
+}
+#studio-shell.role-theme-CONSUMER .nav-item.active {
+  background: rgba(124, 58, 237, 0.3);
+  border-color: rgba(167, 139, 250, 0.45);
+}
+#studio-shell.role-theme-CONSUMER .role-hero-badge {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent-border);
+}
+
+#studio-shell.role-theme-GOVERNANCE .studio-sidebar {
+  background: linear-gradient(180deg, #1f170c 0%, #141214 100%);
+  border-right-color: rgba(245, 158, 11, 0.28);
+}
+#studio-shell.role-theme-GOVERNANCE .user-avatar {
+  background: linear-gradient(135deg, #d97706, #ef4444);
+}
+#studio-shell.role-theme-GOVERNANCE .user-role-pill {
+  background: rgba(245, 158, 11, 0.24);
+  color: #fde68a;
+  border-color: rgba(251, 191, 36, 0.4);
+}
+#studio-shell.role-theme-GOVERNANCE .nav-item.active {
+  background: rgba(217, 119, 6, 0.28);
+  border-color: rgba(251, 191, 36, 0.45);
+}
+#studio-shell.role-theme-GOVERNANCE .role-hero-badge {
+  background: var(--amber-soft);
+  color: var(--amber);
+  border-color: var(--amber-border);
+}
+
+/* ==================== ENHANCED REQUEST/RESPONSE INSPECTOR & ROLE TOOLS ==================== */
+.step-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.step-label-row .step-label { margin-bottom: 0; }
+
+.inspector-code-head .btn-group {
+  align-items: center;
+  flex-wrap: wrap;
+}
+.inspector-code-head h4 {
+  margin: 0 6px 0 0;
+}
+
+.code-editor {
+  width: 100%;
+  resize: vertical;
+  font-family: 'JetBrains Mono', monospace;
+  outline: none;
+  border: 1.5px solid var(--primary);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+
+.receipt-clickable {
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.14s ease;
+}
+.receipt-clickable:hover {
+  border-color: var(--primary-border);
+  transform: translateY(-1px);
+}
+
+.contract-check-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.contract-check-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 12.5px;
+}
+
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (max-width: 960px) {
+  .grid-3 { grid-template-columns: 1fr; }
+}
+
+.ship-stepper {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+}
+.ship-step {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 6px;
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+.ship-step.done {
+  background: var(--green-soft);
+  border-color: var(--green-border, rgba(16, 185, 129, 0.4));
+  color: var(--green);
+}
+.ship-step.current {
+  background: var(--amber-soft);
+  border-color: var(--amber-border);
+  color: var(--amber);
+}
+
+/* ==================== INSPECTOR SYNTAX HIGHLIGHTING ==================== */
+.hl-key { color: #60a5fa; font-weight: 600; }
+.hl-str { color: #34d399; }
+.hl-num { color: #fbbf24; }
+.hl-bool { color: #f472b6; font-weight: 600; }
+.hl-xml { color: #38bdf8; }
+[data-theme="light"] .hl-key { color: #1d4ed8; }
+[data-theme="light"] .hl-str { color: #047857; }
+[data-theme="light"] .hl-num { color: #b45309; }
+[data-theme="light"] .hl-bool { color: #be185d; }
+[data-theme="light"] .hl-xml { color: #0369a1; }
 
 
 

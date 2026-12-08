@@ -15,6 +15,7 @@ import static org.hamcrest.Matchers.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
@@ -331,6 +332,15 @@ class SoaBackendTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.user.fullName").value("Trần Minh Đức"));
 
+        // 5b. Update profile via PUT /api/auth/profile
+        mockMvc.perform(put("/api/auth/profile")
+                        .header("Authorization", "Bearer " + regToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"fullName\":\"Trần Minh Đức (Updated)\",\"organization\":\"SOA Cloud Lab\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.fullName").value("Trần Minh Đức (Updated)"))
+                .andExpect(jsonPath("$.user.organization").value("SOA Cloud Lab"));
+
         // 6. Logout invalidates token
         mockMvc.perform(post("/api/auth/logout")
                         .header("Authorization", "Bearer " + regToken))
@@ -464,6 +474,10 @@ class SoaBackendTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.inventory[?(@.productId=='SP99')].stock").value(12));
 
+        mockMvc.perform(delete("/api/data/products/SP99"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.deleted").value(true));
+
         // 4. Create shipment and advance READY_FOR_PICKUP -> IN_TRANSIT -> DELIVERED
         MvcResult quoteRes = mockMvc.perform(post("/services/shipping/v1/quote")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -485,5 +499,67 @@ class SoaBackendTests {
                         .content("{\"trackingCode\":\"" + trackingCode + "\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("DELIVERED"));
+    }
+
+    @Test
+    void dynamicCurrencyAndCrmServices() throws Exception {
+        String token = loginAndGetToken();
+
+        // Register currency-service and verify conversion logic
+        mockMvc.perform(post("/api/registry/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"id\":\"currency-service\",\"name\":\"Currency FX\",\"endpoint\":\"/services/currency/v1/convert\",\"providerName\":\"FX\",\"requiresAuth\":false}"))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/services/currency/v1/convert")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"fromCurrency\":\"USD\",\"amount\":10}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.exchangeRate").value(25450))
+                .andExpect(jsonPath("$.convertedVnd").value(254500));
+
+        // Register crm-service (auth required) and verify tier lookup
+        mockMvc.perform(post("/api/registry/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"id\":\"crm-service\",\"name\":\"CRM Profile\",\"endpoint\":\"/services/crm/v1/profile\",\"providerName\":\"CRM\",\"requiresAuth\":true}"))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/services/crm/v1/profile")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"customerId\":\"KH001\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tier").value("PLATINUM"))
+                .andExpect(jsonPath("$.discountPercent").value(12));
+
+        // Delete custom service works; deleting core service is blocked
+        mockMvc.perform(delete("/api/registry/services/currency-service"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.deleted").value(true));
+
+        mockMvc.perform(delete("/api/registry/services/auth-service"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void shippingTrackEndpointReturnsLiveStatus() throws Exception {
+        MvcResult quoteRes = mockMvc.perform(post("/services/shipping/v1/quote")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"city\":\"Ha Noi\",\"weightKg\":1.5,\"carrier\":\"GHN\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        String code = objectMapper.readTree(quoteRes.getResponse().getContentAsString()).get("trackingCode").asText();
+
+        mockMvc.perform(post("/services/shipping/v1/track")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"trackingCode\":\"" + code + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("READY_FOR_PICKUP"))
+                .andExpect(jsonPath("$.stageNote", not(emptyString())));
+
+        mockMvc.perform(post("/services/shipping/v1/track")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"trackingCode\":\"UNKNOWN-999\"}"))
+                .andExpect(status().isNotFound());
     }
 }

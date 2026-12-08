@@ -771,6 +771,50 @@ public class SoaServicesController {
         return soapXmlHelper.buildResponse(200, updated, format, "ShippingAdvance");
     }
 
+    @PostMapping("/services/shipping/v1/track")
+    public ResponseEntity<String> trackShipment(
+            @RequestBody(required = false) String rawBody,
+            @RequestParam(name = "format", required = false) String formatParam,
+            HttpServletRequest request) {
+        long startMs = System.currentTimeMillis();
+        String format = soapXmlHelper.detectFormat(request, formatParam);
+        String protocol = protocolLabel(format);
+        String consumerChannel = nonEmptyHeader(request, "X-Consumer-Channel", "Web Portal");
+        Map<String, Object> payload;
+        try {
+            payload = soapXmlHelper.parsePayload(rawBody, format);
+        } catch (Exception e) {
+            return soapXmlHelper.buildResponse(400, ordered("code", "400 BAD_REQUEST", "error", "Sai định dạng"), format, "ShippingTrack");
+        }
+        String trackingCode = str(payload.get("trackingCode"));
+        if (trackingCode.isEmpty()) {
+            return soapXmlHelper.buildResponse(400, ordered("code", "400 MISSING_TRACKING", "error", "Cần cung cấp mã vận đơn (trackingCode)"), format, "ShippingTrack");
+        }
+        vn.edu.soa.entity.ShipmentEntity ship = stateService.findShipmentByTrackingCode(trackingCode);
+        if (ship == null) {
+            return soapXmlHelper.buildResponse(404, ordered("code", "404 SHIPMENT_NOT_FOUND", "error", "Không tìm thấy vận đơn " + trackingCode), format, "ShippingTrack");
+        }
+        String stageNote = switch (ship.getStatus()) {
+            case "DELIVERED" -> "Đã giao hàng thành công tới người nhận";
+            case "IN_TRANSIT" -> "Đang trung chuyển tới kho " + ship.getDestinationCity();
+            default -> "Đơn vị " + ship.getCarrier() + " đang chờ lấy hàng";
+        };
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("trackingCode", ship.getTrackingCode());
+        resp.put("carrier", ship.getCarrier());
+        resp.put("destinationCity", ship.getDestinationCity());
+        resp.put("weightKg", ship.getWeightKg());
+        resp.put("shippingFeeVnd", ship.getShippingFeeVnd());
+        resp.put("estimatedDays", ship.getEstimatedDays());
+        resp.put("status", ship.getStatus());
+        resp.put("stageNote", stageNote);
+        resp.put("createdAt", ship.getCreatedAt());
+
+        stateService.addTraceLog("BIND_EXECUTE", "Consumer (" + consumerChannel + ")", "Shipping Track (" + trackingCode + ")", protocol, 200,
+                System.currentTimeMillis() - startMs, "Tra cứu vận đơn " + trackingCode + " (" + ship.getStatus() + ")", payload, resp);
+        return soapXmlHelper.buildResponse(200, resp, format, "ShippingTrack");
+    }
+
     // 7b. Order Ledger & Refund Compensation
     @GetMapping("/api/orders")
     public ResponseEntity<String> listOrders(
@@ -855,12 +899,39 @@ public class SoaServicesController {
             return soapXmlHelper.buildResponse(400, Map.of("error", "Sai định dạng dữ liệu"), format, "CustomService");
         }
 
-        Object messageVal = payload.get("message");
-        String replyDetail = messageVal != null ? String.valueOf(messageVal) : String.valueOf(payload);
-
         Map<String, Object> resp = new LinkedHashMap<>();
         resp.put("serviceId", customSvc.getId());
-        resp.put("reply", "Dịch vụ \"" + customSvc.getName() + "\" đã xử lý thông điệp: " + replyDetail);
+        if (pathname.contains("/currency/")) {
+            double amount = parseDouble(payload.get("amount"), 100.0);
+            String from = str(payload.get("fromCurrency")).toUpperCase();
+            if (from.isEmpty()) from = "USD";
+            long rate = switch (from) {
+                case "EUR" -> 27_200L;
+                case "JPY" -> 168L;
+                case "GBP" -> 32_100L;
+                default -> 25_450L;
+            };
+            long convertedVnd = Math.round(amount * rate);
+            resp.put("fromCurrency", from);
+            resp.put("toCurrency", "VND");
+            resp.put("amount", amount);
+            resp.put("exchangeRate", rate);
+            resp.put("convertedVnd", convertedVnd);
+            resp.put("reply", amount + " " + from + " = " + convertedVnd + " VND (Tỉ giá " + rate + ")");
+        } else if (pathname.contains("/crm/")) {
+            String custId = str(payload.get("customerId")).toUpperCase();
+            if (custId.isEmpty()) custId = "KH001";
+            boolean vip = custId.endsWith("1") || custId.endsWith("9") || custId.contains("VIP");
+            resp.put("customerId", custId);
+            resp.put("tier", vip ? "PLATINUM" : "GOLD");
+            resp.put("loyaltyPoints", vip ? 12_800 : 4_250);
+            resp.put("discountPercent", vip ? 12 : 5);
+            resp.put("reply", "Hồ sơ CRM " + custId + " · Hạng " + (vip ? "PLATINUM" : "GOLD") + " (" + (vip ? "12.800" : "4.250") + " điểm)");
+        } else {
+            Object messageVal = payload.get("message");
+            String replyDetail = messageVal != null ? String.valueOf(messageVal) : String.valueOf(payload);
+            resp.put("reply", "Dịch vụ \"" + customSvc.getName() + "\" đã xử lý thông điệp: " + replyDetail);
+        }
         resp.put("provider", customSvc.getProviderName());
         resp.put("timestamp", Instant.now().toString());
 
