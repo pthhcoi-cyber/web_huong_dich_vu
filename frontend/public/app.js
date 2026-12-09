@@ -927,10 +927,13 @@
           : `<button class="btn btn-sm btn-outline" data-delete-service="${escapeHtml(s.id)}" title="Xóa dịch vụ mở rộng khỏi MySQL">Xóa</button>`;
         return `<div class="provider-card">
           <div class="provider-card-info">
-            <strong>${escapeHtml(s.name)}</strong> ${regBadge} ${statusBadge(s.status)} ${callsBadge}
+            <div class="provider-card-head">
+              <strong>${escapeHtml(s.name)}</strong>
+              <div class="provider-card-badges">${regBadge} ${statusBadge(s.status)} ${callsBadge}</div>
+            </div>
             <p><code>${escapeHtml(s.id)}</code> · <code>${escapeHtml(s.endpoint)}</code> · v${escapeHtml(s.version)} · ${escapeHtml(s.providerName)}</p>
           </div>
-          <div class="btn-group">
+          <div class="provider-card-actions">
             ${btn}
             <button class="btn btn-sm btn-outline" data-toggle-status="${escapeHtml(s.id)}" data-cur-status="${escapeHtml(s.status)}" title="Chuyển trạng thái UP / Bảo trì (DEGRADED)">${s.status === 'UP' ? 'Bảo trì' : 'Bật UP'}</button>
             <button class="btn btn-sm btn-outline" data-quick-bind="${escapeHtml(s.id)}" title="Kiểm tra nhanh Endpoint">Test →</button>
