@@ -11,12 +11,19 @@
 </head>
 <body>
   <!-- ==================== SCREEN 0: ROLE AUTH PORTAL (LOGIN & REGISTER) ==================== -->
-  <div id="auth-portal" class="auth-portal">
+  <div id="auth-portal" class="auth-portal" data-auth-accent="PROVIDER">
+    <div class="auth-bg-decor" aria-hidden="true">
+      <div class="auth-bg-grid"></div>
+      <div class="auth-orb auth-orb-1"></div>
+      <div class="auth-orb auth-orb-2"></div>
+      <div class="auth-orb auth-orb-3"></div>
+    </div>
+
     <div class="auth-layout">
       <!-- Left Role Showcase -->
       <section class="auth-showcase">
         <div class="auth-showcase-top">
-          <div class="brand-badge" aria-hidden="true">
+          <div class="brand-badge auth-brand-glow" aria-hidden="true">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <rect x="3" y="3" width="6" height="6" rx="1.5" />
               <rect x="15" y="3" width="6" height="6" rx="1.5" />
@@ -28,14 +35,19 @@
             <div class="brand-name">SOA Service Hub</div>
             <div class="brand-sub">Nền tảng Tích hợp &amp; Điều phối Dịch vụ</div>
           </div>
-          <button id="btn-auth-theme-toggle" class="btn btn-sm btn-outline auth-theme-btn" title="Đổi giao diện Sáng / Tối">
-            <span id="auth-theme-icon">🌙</span>
+          <button id="btn-auth-theme-toggle" type="button" class="btn btn-sm btn-outline auth-theme-btn" title="Đổi giao diện Sáng / Tối">
+            <span id="auth-theme-icon" class="icon-inline"></span>
           </button>
         </div>
 
-        <h1 class="auth-hero-title">Đăng nhập theo vai trò trong hệ thống dịch vụ</h1>
+        <div class="auth-hero-pill">
+          <span class="pulse-dot"></span>
+          <span>Spring Boot 3 · MySQL 8.0 · REST &amp; SOAP/XML</span>
+        </div>
+
+        <h1 class="auth-hero-title">Chọn vai trò để vào không gian làm việc riêng biệt</h1>
         <p class="auth-hero-desc">
-          Hệ thống cung cấp các dịch vụ thực tế: <strong>Auth, Thanh toán VNPay/MoMo, Thông báo Email/SMS, Vận chuyển GHN/GHTK, Thời tiết, Hồ sơ &amp; Đặt hàng</strong>.
+          Mỗi vai trò sở hữu màn hình và chức năng độc lập cho các dịch vụ thực tế: <strong>Auth, Thanh toán VNPay/MoMo, Thông báo, Vận chuyển GHN/GHTK, Thời tiết &amp; Đặt hàng</strong>.
         </p>
 
         <div class="role-cards-grid" id="auth-role-cards">
@@ -45,7 +57,8 @@
               <span class="role-check">✓</span>
             </div>
             <strong>Nhà cung cấp dịch vụ</strong>
-            <span>Vận hành 7 dịch vụ lõi, mở rộng dịch vụ mới, cấu hình Database &amp; Failover.</span>
+            <span>Vận hành 7+ dịch vụ lõi, trực tiếp CRUD dữ liệu MySQL &amp; thống kê doanh thu.</span>
+            <div class="role-chips-mini"><span>Lifecycle</span><span>MySQL CRUD</span><span>Analytics</span></div>
           </button>
 
           <button type="button" class="role-card" data-auth-role="REGISTRY">
@@ -54,7 +67,8 @@
               <span class="role-check">✓</span>
             </div>
             <strong>Quản trị Danh mục</strong>
-            <span>Tra cứu danh mục dịch vụ, kiểm tra API Contract (JSON/WSDL) &amp; Health Probe.</span>
+            <span>Tra cứu Registry, kiểm định hợp đồng JSON/WSDL &amp; theo dõi Register/Find.</span>
+            <div class="role-chips-mini"><span>Directory</span><span>WSDL/JSON</span><span>Audit</span></div>
           </button>
 
           <button type="button" class="role-card" data-auth-role="CONSUMER">
@@ -63,7 +77,8 @@
               <span class="role-check">✓</span>
             </div>
             <strong>Ứng dụng Khách</strong>
-            <span>Gọi Thanh toán, Thông báo, Vận chuyển, Thời tiết, Đặt hàng trên Web/Mobile/Desktop.</span>
+            <span>Gọi Thanh toán, Vận chuyển, Thông báo đa kênh &amp; điều phối Đặt hàng Saga.</span>
+            <div class="role-chips-mini"><span>REST/SOAP</span><span>Workflow</span><span>Biên lai</span></div>
           </button>
 
           <button type="button" class="role-card" data-auth-role="GOVERNANCE">
@@ -72,8 +87,20 @@
               <span class="role-check">✓</span>
             </div>
             <strong>Giám sát &amp; Kiểm thử</strong>
-            <span>Giám sát độ trễ SLA, Live Trace và giả lập 6 sự cố vận hành thực tế.</span>
+            <span>Thực nghiệm 6 sự cố vận hành, biểu đồ SLA 150ms, Live Trace &amp; Stress Test.</span>
+            <div class="role-chips-mini"><span>6 Fault Lab</span><span>Live Trace</span><span>QoS Load</span></div>
           </button>
+        </div>
+
+        <div class="auth-live-services" id="auth-live-services">
+          <span class="auth-live-label">Dịch vụ sẵn sàng:</span>
+          <span class="auth-svc-chip">Auth</span>
+          <span class="auth-svc-chip">Payment</span>
+          <span class="auth-svc-chip">Shipping</span>
+          <span class="auth-svc-chip">Weather</span>
+          <span class="auth-svc-chip">Student</span>
+          <span class="auth-svc-chip">Notification</span>
+          <span class="auth-svc-chip">Order</span>
         </div>
 
         <div class="auth-showcase-footer">
@@ -81,49 +108,97 @@
             <span class="status-dot"></span>
             <span id="auth-backend-text">Đang kiểm tra Spring Boot (:8080)...</span>
           </div>
-          <span class="auth-spec-hint">Spring Boot 3 (:8080) ↔ Web UI (:3000)</span>
+          <span class="auth-spec-hint" id="auth-role-tabs-hint">3 màn hình độc quyền · Kết nối MySQL Workbench</span>
         </div>
       </section>
 
       <!-- Right Auth Form Card -->
       <section class="auth-card">
-        <div class="auth-mode-tabs">
-          <button type="button" id="btn-mode-login" class="auth-mode-btn active">Đăng nhập</button>
-          <button type="button" id="btn-mode-register" class="auth-mode-btn">Đăng ký tài khoản</button>
+        <div class="auth-card-head">
+          <div>
+            <div class="auth-card-eyebrow">XÁC THỰC TÀI KHOẢN</div>
+            <h2 id="auth-card-heading">Chào mừng trở lại</h2>
+            <p id="auth-card-subtitle" class="auth-card-sub">Đăng nhập vào không gian làm việc theo vai trò đã chọn</p>
+          </div>
+          <span class="auth-shield-badge" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+          </span>
+        </div>
+
+        <div class="auth-mode-tabs" role="tablist">
+          <button type="button" id="btn-mode-login" class="auth-mode-btn active" role="tab" aria-selected="true">Đăng nhập</button>
+          <button type="button" id="btn-mode-register" class="auth-mode-btn" role="tab" aria-selected="false">Đăng ký tài khoản</button>
         </div>
 
         <div id="auth-selected-role-banner" class="auth-role-banner">
-          Vai trò đang chọn: <strong id="auth-role-label">Service Provider (R01)</strong>
+          <span class="banner-dot"></span>
+          <span>Vai trò đang chọn: <strong id="auth-role-label">Nhà cung cấp dịch vụ (PROVIDER)</strong></span>
         </div>
 
-        <div id="auth-error-box" class="auth-error-box hidden"></div>
+        <div id="auth-error-box" class="auth-error-box hidden" role="alert"></div>
 
         <!-- Login Form -->
         <form id="form-studio-login" class="auth-form">
           <div class="form-row">
             <label for="login-username">Tên đăng nhập</label>
-            <input type="text" id="login-username" placeholder="vd: provider, registry, consumer, tester" value="provider" required />
+            <div class="input-icon-wrap">
+              <span class="input-prefix" aria-hidden="true">@</span>
+              <input type="text" id="login-username" placeholder="vd: provider, registry, consumer, tester" value="provider" autocomplete="username" required />
+            </div>
           </div>
           <div class="form-row">
             <label for="login-password">Mật khẩu</label>
-            <input type="password" id="login-password" placeholder="Nhập mật khẩu..." value="123456" required />
+            <div class="input-icon-wrap">
+              <span class="input-prefix" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              </span>
+              <input type="password" id="login-password" placeholder="Nhập mật khẩu..." value="123456" autocomplete="current-password" required />
+              <button type="button" id="btn-toggle-login-pass" class="btn-pass-eye" aria-label="Hiện mật khẩu" title="Hiện / Ẩn mật khẩu"></button>
+            </div>
           </div>
-          <label class="switch-label">
+          <label class="switch-label auth-strict-switch">
             <input type="checkbox" class="toggle-input" id="chk-strict-role" checked />
             <span class="toggle-track"></span>
             <span>Kiểm tra khớp đúng vai trò đang chọn ở bên trái</span>
           </label>
-          <button type="submit" class="btn btn-primary btn-full" id="btn-login-submit">
-            Đăng nhập vào màn hình Service Provider
+          <button type="submit" class="btn btn-primary btn-full auth-submit-btn" id="btn-login-submit">
+            Đăng nhập vào màn hình Nhà cung cấp dịch vụ
           </button>
 
           <div class="auth-quick-section">
-            <div class="auth-quick-title">Đăng nhập nhanh 1-Click theo vai trò (mật khẩu: <code>123456</code>)</div>
+            <div class="auth-quick-title">
+              <span>Đăng nhập nhanh 1-Click</span>
+              <span class="auth-quick-pw">Mật khẩu: <code>123456</code></span>
+            </div>
             <div class="auth-quick-grid">
-              <button type="button" class="btn btn-sm btn-outline" data-demo-login="PROVIDER">⚙ Nhà cung cấp</button>
-              <button type="button" class="btn btn-sm btn-outline" data-demo-login="REGISTRY">◫ Quản trị Danh mục</button>
-              <button type="button" class="btn btn-sm btn-outline" data-demo-login="CONSUMER">⚡ Ứng dụng Khách</button>
-              <button type="button" class="btn btn-sm btn-outline" data-demo-login="GOVERNANCE">🛡 Giám sát &amp; QA</button>
+              <button type="button" class="auth-quick-tile" data-demo-login="PROVIDER">
+                <span class="quick-avatar quick-av-provider">PR</span>
+                <span class="quick-meta">
+                  <strong>Nhà cung cấp</strong>
+                  <small>@provider · PROVIDER</small>
+                </span>
+              </button>
+              <button type="button" class="auth-quick-tile" data-demo-login="REGISTRY">
+                <span class="quick-avatar quick-av-registry">RG</span>
+                <span class="quick-meta">
+                  <strong>Quản trị Danh mục</strong>
+                  <small>@registry · REGISTRY</small>
+                </span>
+              </button>
+              <button type="button" class="auth-quick-tile" data-demo-login="CONSUMER">
+                <span class="quick-avatar quick-av-consumer">CS</span>
+                <span class="quick-meta">
+                  <strong>Ứng dụng Khách</strong>
+                  <small>@consumer · CONSUMER</small>
+                </span>
+              </button>
+              <button type="button" class="auth-quick-tile" data-demo-login="GOVERNANCE">
+                <span class="quick-avatar quick-av-ops">OP</span>
+                <span class="quick-meta">
+                  <strong>Giám sát &amp; QA</strong>
+                  <small>@tester · OPERATIONS</small>
+                </span>
+              </button>
             </div>
           </div>
         </form>
@@ -132,32 +207,76 @@
         <form id="form-studio-register" class="auth-form hidden">
           <div class="form-row">
             <label for="reg-fullname">Họ và tên</label>
-            <input type="text" id="reg-fullname" placeholder="vd: Nguyễn Minh Đức" required />
+            <div class="input-icon-wrap">
+              <span class="input-prefix" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              </span>
+              <input type="text" id="reg-fullname" placeholder="vd: Nguyễn Minh Đức" autocomplete="name" required />
+            </div>
           </div>
           <div class="form-grid">
             <div class="form-row">
-              <label for="reg-username">Tên đăng nhập</label>
-              <input type="text" id="reg-username" placeholder="vd: minhduc_soa" required />
+              <div class="label-inline">
+                <label for="reg-username">Tên đăng nhập</label>
+                <span id="reg-username-hint" class="field-hint">Tối thiểu 3 ký tự</span>
+              </div>
+              <div class="input-icon-wrap">
+                <span class="input-prefix" aria-hidden="true">@</span>
+                <input type="text" id="reg-username" placeholder="vd: minhduc_soa" autocomplete="username" required />
+              </div>
             </div>
             <div class="form-row">
               <label for="reg-org">Tổ chức / Kênh</label>
-              <input type="text" id="reg-org" placeholder="vd: Khoa CNTT / Mobile" />
+              <div class="input-icon-wrap">
+                <span class="input-prefix" aria-hidden="true">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><path d="M9 9v.01M9 13v.01M9 17v.01"/></svg>
+                </span>
+                <input type="text" id="reg-org" placeholder="vd: Khoa CNTT / Mobile" autocomplete="organization" />
+              </div>
+              <div class="org-chips-row" id="reg-org-presets">
+                <button type="button" class="org-chip-btn" data-org-preset="Khoa CNTT">Khoa CNTT</button>
+                <button type="button" class="org-chip-btn" data-org-preset="Web Portal">Web Portal</button>
+                <button type="button" class="org-chip-btn" data-org-preset="Mobile App">Mobile App</button>
+                <button type="button" class="org-chip-btn" data-org-preset="QA Team">QA Team</button>
+              </div>
             </div>
           </div>
           <div class="form-grid">
             <div class="form-row">
-              <label for="reg-password">Mật khẩu (>= 4 ký tự)</label>
-              <input type="password" id="reg-password" placeholder="Nhập mật khẩu" required />
+              <div class="label-inline">
+                <label for="reg-password">Mật khẩu (>= 4 ký tự)</label>
+                <span id="reg-strength-label" class="field-hint">Chưa nhập</span>
+              </div>
+              <div class="input-icon-wrap">
+                <span class="input-prefix" aria-hidden="true">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                </span>
+                <input type="password" id="reg-password" placeholder="Nhập mật khẩu" autocomplete="new-password" required />
+                <button type="button" id="btn-toggle-reg-pass" class="btn-pass-eye" aria-label="Hiện mật khẩu" title="Hiện / Ẩn mật khẩu"></button>
+              </div>
+              <div class="strength-meter" id="reg-strength-meter" aria-hidden="true">
+                <div class="strength-fill" id="reg-strength-fill"></div>
+              </div>
             </div>
             <div class="form-row">
-              <label for="reg-confirm">Xác nhận mật khẩu</label>
-              <input type="password" id="reg-confirm" placeholder="Nhập lại mật khẩu" required />
+              <div class="label-inline">
+                <label for="reg-confirm">Xác nhận mật khẩu</label>
+                <span id="reg-match-hint" class="field-hint">Nhập lại khớp</span>
+              </div>
+              <div class="input-icon-wrap">
+                <span class="input-prefix" aria-hidden="true">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 12 2 2 4-4"/><rect x="3" y="11" width="18" height="11" rx="2" opacity="0"/><circle cx="12" cy="12" r="9"/></svg>
+                </span>
+                <input type="password" id="reg-confirm" placeholder="Nhập lại mật khẩu" autocomplete="new-password" required />
+                <button type="button" id="btn-toggle-reg-confirm" class="btn-pass-eye" aria-label="Hiện mật khẩu xác nhận" title="Hiện / Ẩn mật khẩu"></button>
+              </div>
             </div>
           </div>
           <div class="reg-role-preview">
-            Tài khoản sẽ được cấp quyền truy cập màn hình: <strong id="reg-role-preview-name">Service Provider (R01)</strong>
+            <span>Tài khoản mới lưu MySQL &amp; cấp quyền:</span>
+            <strong id="reg-role-preview-name">Nhà cung cấp dịch vụ (PROVIDER)</strong>
           </div>
-          <button type="submit" class="btn btn-accent btn-full" id="btn-register-submit">
+          <button type="submit" class="btn btn-accent btn-full auth-submit-btn" id="btn-register-submit">
             + Đăng ký &amp; Mở màn hình làm việc
           </button>
         </form>
@@ -202,68 +321,68 @@
 
         <!-- PROVIDER EXCLUSIVE TABS -->
         <button class="nav-item" data-tab="provider" data-roles="PROVIDER">
-          <span class="nav-icon">⚙</span>
+          <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.86 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.65 0-1.25.4-1.51 1z"/></svg></span>
           <span class="nav-text">Vận hành Dịch vụ</span>
           <span class="nav-role">Provider</span>
         </button>
         <button class="nav-item" data-tab="database" data-roles="PROVIDER">
-          <span class="nav-icon">🗄</span>
+          <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg></span>
           <span class="nav-text">Quản trị Dữ liệu MySQL</span>
           <span class="nav-role">CRUD</span>
         </button>
         <button class="nav-item" data-tab="provider-metrics" data-roles="PROVIDER">
-          <span class="nav-icon">📊</span>
+          <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="7" rx="1"/><rect x="13" y="6" width="3" height="11" rx="1"/><rect x="19" y="13" width="2" height="4" rx="1"/></svg></span>
           <span class="nav-text">Thống kê &amp; Doanh thu</span>
           <span class="nav-role">Stats</span>
         </button>
 
         <!-- REGISTRY EXCLUSIVE TABS -->
         <button class="nav-item" data-tab="registry" data-roles="REGISTRY">
-          <span class="nav-icon">◫</span>
+          <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>
           <span class="nav-text">Danh mục &amp; Tìm kiếm</span>
           <span class="nav-badge" id="tab-badge-registry">7</span>
         </button>
         <button class="nav-item" data-tab="registry-contracts" data-roles="REGISTRY">
-          <span class="nav-icon">📜</span>
+          <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg></span>
           <span class="nav-text">Hợp đồng JSON / WSDL</span>
           <span class="nav-role">Contract</span>
         </button>
         <button class="nav-item" data-tab="registry-audit" data-roles="REGISTRY">
-          <span class="nav-icon">🔎</span>
+          <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg></span>
           <span class="nav-text">Nhật ký Register &amp; Find</span>
           <span class="nav-role">Audit</span>
         </button>
 
         <!-- CONSUMER EXCLUSIVE TABS -->
         <button class="nav-item" data-tab="consumer" data-roles="CONSUMER">
-          <span class="nav-icon">⚡</span>
+          <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
           <span class="nav-text">Gọi &amp; Sử dụng Dịch vụ</span>
           <span class="nav-role">Client</span>
         </button>
         <button class="nav-item" data-tab="workflow" data-roles="CONSUMER">
-          <span class="nav-icon">⛓</span>
+          <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="6" r="3"/><circle cx="19" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><path d="M7.5 7.5 10.5 16M16.5 7.5 13.5 16"/></svg></span>
           <span class="nav-text">Đặt hàng &amp; Điều phối</span>
           <span class="nav-badge" id="tab-badge-orders">0</span>
         </button>
         <button class="nav-item" data-tab="consumer-receipts" data-roles="CONSUMER">
-          <span class="nav-icon">🧾</span>
+          <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l3-2 2 2 3-2 3 2 2-2 3 2V2l-3 2-2-2-3 2-3-2-2 2-3-2z"/><path d="M8 9h8M8 13h6"/></svg></span>
           <span class="nav-text">Biên lai &amp; Vận đơn</span>
           <span class="nav-role">Lịch sử</span>
         </button>
 
         <!-- OPERATIONS / GOVERNANCE EXCLUSIVE TABS -->
         <button class="nav-item" data-tab="faultlab" data-roles="GOVERNANCE">
-          <span class="nav-icon">🛡</span>
+          <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
           <span class="nav-text">Giả lập 6 Sự cố &amp; Phục hồi</span>
           <span class="nav-role">QA</span>
         </button>
         <button class="nav-item active" data-tab="overview" data-roles="GOVERNANCE">
-          <span class="nav-icon">📈</span>
+          <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>
           <span class="nav-text">Giám sát SLA &amp; Live Trace</span>
           <span class="nav-badge" id="tab-badge-logs">0</span>
         </button>
         <button class="nav-item" data-tab="ops-qos" data-roles="GOVERNANCE">
-          <span class="nav-icon">🔥</span>
+          <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg></span>
           <span class="nav-text">Kiểm thử Tải &amp; QoS</span>
           <span class="nav-role">Stress</span>
         </button>
@@ -280,10 +399,10 @@
 
         <div class="sidebar-actions">
           <button id="btn-theme-toggle" class="btn btn-sm btn-outline flex-1" title="Đổi giao diện Sáng / Tối">
-            <span id="theme-icon">🌙</span> <span id="theme-label">Tối</span>
+            <span id="theme-icon" class="icon-inline"></span> <span id="theme-label">Tối</span>
           </button>
           <button id="btn-reset-all" class="btn btn-sm btn-outline" title="Khôi phục trạng thái SOA mặc định">↺ Reset</button>
-          <button id="btn-logout" class="btn btn-sm btn-danger-soft" title="Đăng xuất / Đổi vai trò">🚪 Thoát</button>
+          <button id="btn-logout" class="btn btn-sm btn-danger-soft" title="Đăng xuất / Đổi vai trò">Đăng xuất</button>
         </div>
       </div>
     </aside>
@@ -360,7 +479,7 @@
               </div>
             </div>
             <div class="kpi-card clickable-card" data-kpi-nav="latency" title="Nhấn để xem Biểu đồ Độ trễ SLA">
-              <div class="kpi-icon kpi-teal">⚡</div>
+              <div class="kpi-icon kpi-teal">ms</div>
               <div class="kpi-body">
                 <div class="kpi-label">Độ trễ trung bình</div>
                 <div class="kpi-value" id="kpi-latency">0 ms</div>
@@ -368,7 +487,7 @@
               </div>
             </div>
             <div class="kpi-card clickable-card" data-kpi-nav="security" title="Nhấn để kiểm tra Bảo mật &amp; Phục hồi">
-              <div class="kpi-icon kpi-amber">🛡</div>
+              <div class="kpi-icon kpi-amber">SLA</div>
               <div class="kpi-body">
                 <div class="kpi-label">Bảo mật &amp; Phục hồi</div>
                 <div class="kpi-value" id="kpi-security">Auth ON</div>
@@ -530,8 +649,8 @@
               </div>
               <div class="trace-toolbar">
                 <div class="btn-group">
-                  <button class="btn btn-xs btn-active-choice" id="btn-trace-table">☰ Bảng</button>
-                  <button class="btn btn-xs btn-outline" id="btn-trace-seq">⇄ Sequence</button>
+                  <button class="btn btn-xs btn-active-choice" id="btn-trace-table">Bảng</button>
+                  <button class="btn btn-xs btn-outline" id="btn-trace-seq">Sequence</button>
                 </div>
                 <select id="trace-service-filter" class="input-sm">
                   <option value="ALL">Mọi đích (All)</option>
@@ -550,8 +669,8 @@
                   <span class="toggle-track"></span>
                   <span>Live 3s</span>
                 </label>
-                <button class="btn btn-sm btn-outline" id="btn-export-logs">⬇ Xuất JSON</button>
-                <button class="btn btn-sm btn-outline" id="btn-clear-logs">🗑 Xóa</button>
+                <button class="btn btn-sm btn-outline" id="btn-export-logs">↓ Xuất JSON</button>
+                <button class="btn btn-sm btn-outline" id="btn-clear-logs">Xóa log</button>
               </div>
             </div>
             <div class="filter-pills mb-10" id="trace-filter-bar">
@@ -759,7 +878,7 @@
               <strong>Cảnh báo Registry: Phát hiện Endpoint lỗi thời!</strong>
               <span><code>student-service</code> đang trỏ tới <code>/services/student/v0/deprecated-endpoint</code> (sẽ trả 404).</span>
             </div>
-            <button class="btn btn-sm btn-primary" id="btn-sync-stale-endpoint">🔄 Đồng bộ lại Endpoint v1</button>
+            <button class="btn btn-sm btn-primary" id="btn-sync-stale-endpoint">Đồng bộ Endpoint v1</button>
           </div>
           <div class="card">
             <div class="card-header">
@@ -770,7 +889,7 @@
               <div class="search-box">
                 <input type="text" id="registry-search-input" placeholder="Tìm theo tên, lĩnh vực, mã dịch vụ..." />
                 <button class="btn btn-primary" id="btn-registry-find">Tìm kiếm (Find)</button>
-                <button class="btn btn-secondary" id="btn-registry-probe" title="Kiểm tra sức khỏe & độ trễ Registry">💓 Health Probe</button>
+                <button class="btn btn-secondary" id="btn-registry-probe" title="Kiểm tra sức khỏe &amp; độ trễ Registry">Health Probe</button>
               </div>
             </div>
             <div class="filter-pills mb-10" id="registry-filter-bar">
@@ -804,7 +923,7 @@
                 <h2>Bản đồ Phụ thuộc Dịch vụ (Service Dependency Topology)</h2>
                 <p class="card-desc">Phân tích tác động trước khi cập nhật/hủy đăng ký dịch vụ lõi trên Registry.</p>
               </div>
-              <button type="button" class="btn btn-sm btn-secondary" id="btn-reg-open-contracts">📜 Mở Hợp đồng &amp; WSDL</button>
+              <button type="button" class="btn btn-sm btn-secondary" id="btn-reg-open-contracts">Mở Hợp đồng &amp; WSDL</button>
             </div>
             <div id="registry-dependency-map" class="grid-3"></div>
           </div>
@@ -835,9 +954,9 @@
                 <div class="btn-group">
                   <button class="btn btn-xs btn-active-choice" id="btn-contract-json">JSON Schema</button>
                   <button class="btn btn-xs btn-outline" id="btn-contract-wsdl">WSDL (Spring Boot)</button>
-                  <button class="btn btn-xs btn-outline" id="btn-validate-contract">✓ Kiểm thử Payload</button>
-                  <button class="btn btn-xs btn-outline" id="btn-download-contract">⬇ Tải file</button>
-                  <button class="btn btn-xs btn-outline" id="btn-copy-contract">📋 Copy</button>
+                  <button class="btn btn-xs btn-outline" id="btn-validate-contract">Kiểm thử Payload</button>
+                  <button class="btn btn-xs btn-outline" id="btn-download-contract">↓ Tải file</button>
+                  <button class="btn btn-xs btn-outline" id="btn-copy-contract">Sao chép</button>
                 </div>
               </div>
               <div class="mb-10">
@@ -882,7 +1001,8 @@
               </div>
               <div class="btn-group">
                 <input type="text" id="audit-search-input" class="input-sm" placeholder="Lọc theo actor, target, mô tả..." />
-                <button type="button" class="btn btn-sm btn-primary" id="btn-audit-probe-find">🔎 Chạy Test Find (*)</button>
+                <button type="button" class="btn btn-sm btn-primary" id="btn-audit-probe-find">Chạy Test Find (*)</button>
+                <button type="button" class="btn btn-sm btn-outline" id="btn-audit-export">↓ Xuất JSON</button>
                 <button type="button" class="btn btn-sm btn-outline" id="btn-audit-refresh">↻ Làm mới</button>
               </div>
             </div>
@@ -966,16 +1086,16 @@
                 <div class="step-label-row">
                   <div class="step-label">Bước 3: Tham số &amp; Thực thi dịch vụ</div>
                   <div class="btn-group" id="consumer-presets-bar">
-                    <button type="button" class="btn btn-xs btn-outline" id="btn-consumer-sample-ok" title="Điền nhanh bộ tham số chuẩn hợp lệ">✓ Dữ liệu hợp lệ</button>
-                    <button type="button" class="btn btn-xs btn-outline" id="btn-consumer-sample-err" title="Điền dữ liệu sai/thiếu để kiểm tra mã lỗi HTTP">⚠ Dữ liệu gây lỗi</button>
+                    <button type="button" class="btn btn-xs btn-outline" id="btn-consumer-sample-ok" title="Điền nhanh bộ tham số chuẩn hợp lệ">Dữ liệu hợp lệ</button>
+                    <button type="button" class="btn btn-xs btn-outline" id="btn-consumer-sample-err" title="Điền dữ liệu sai/thiếu để kiểm tra mã lỗi HTTP">Mẫu gây lỗi</button>
                   </div>
                 </div>
                 <div id="consumer-dynamic-form"></div>
                 <div class="exec-actions mt-12">
-                  <button class="btn btn-accent flex-1" id="btn-consumer-execute">⚡ Execute Service</button>
-                  <button class="btn btn-outline" id="btn-multichannel-test" title="Gọi đồng thời Web, Mobile và Desktop">📱 3 Kênh</button>
-                  <button class="btn btn-outline" id="btn-compare-protocols" title="So sánh REST/JSON và SOAP/XML song song">⚖ JSON vs SOAP</button>
-                  <button class="btn btn-outline" id="btn-stress-test" title="Gửi 6 request liên tiếp để kiểm thử Rate Limit 429">🔥 Stress 6x</button>
+                  <button class="btn btn-accent flex-1" id="btn-consumer-execute">Gọi dịch vụ</button>
+                  <button class="btn btn-outline" id="btn-multichannel-test" title="Gọi đồng thời Web, Mobile và Desktop">Test 3 kênh</button>
+                  <button class="btn btn-outline" id="btn-compare-protocols" title="So sánh REST/JSON và SOAP/XML song song">JSON vs SOAP</button>
+                  <button class="btn btn-outline" id="btn-stress-test" title="Gửi 6 request liên tiếp để kiểm thử Rate Limit 429">Stress 6x</button>
                 </div>
               </div>
 
@@ -995,9 +1115,9 @@
                 </div>
                 <div class="btn-group">
                   <span id="resp-status-badge" class="badge">Sẵn sàng</span>
-                  <button type="button" class="btn btn-xs btn-outline" id="btn-inspector-flip-format" title="Đổi nhanh REST/JSON ↔ SOAP/XML và thực thi lại">⚖ Đổi JSON/XML</button>
-                  <button type="button" class="btn btn-xs btn-outline" id="btn-download-resp" title="Tải Response JSON/XML">⬇ Lưu</button>
-                  <button type="button" class="btn btn-xs btn-outline" id="btn-clear-inspector" title="Xóa kết quả Inspector">🗑 Xóa</button>
+                  <button type="button" class="btn btn-xs btn-outline" id="btn-inspector-flip-format" title="Đổi nhanh REST/JSON ↔ SOAP/XML và thực thi lại">Đổi JSON / XML</button>
+                  <button type="button" class="btn btn-xs btn-outline" id="btn-download-resp" title="Tải Response JSON/XML">↓ Lưu</button>
+                  <button type="button" class="btn btn-xs btn-outline" id="btn-clear-inspector" title="Xóa kết quả Inspector">Xóa</button>
                 </div>
               </div>
 
@@ -1016,13 +1136,13 @@
               <div class="inspector-code-head">
                 <div class="btn-group">
                   <h4>Thông điệp gửi đi (Request Payload)</h4>
-                  <button type="button" class="btn btn-xs btn-active-choice" id="req-tab-preview">📄 Xem trước</button>
-                  <button type="button" class="btn btn-xs btn-outline" id="req-tab-edit">✏ Sửa Raw</button>
-                  <button type="button" class="btn btn-xs btn-outline" id="req-tab-curl">💻 cURL</button>
+                  <button type="button" class="btn btn-xs btn-active-choice" id="req-tab-preview">Xem trước</button>
+                  <button type="button" class="btn btn-xs btn-outline" id="req-tab-edit">Sửa Raw</button>
+                  <button type="button" class="btn btn-xs btn-outline" id="req-tab-curl">cURL</button>
                 </div>
                 <div class="btn-group">
-                  <button type="button" class="btn btn-xs btn-outline" id="btn-copy-req">📋 Copy Body</button>
-                  <button type="button" class="btn btn-xs btn-outline" id="btn-copy-curl">📋 Copy cURL</button>
+                  <button type="button" class="btn btn-xs btn-outline" id="btn-copy-req">Sao chép Body</button>
+                  <button type="button" class="btn btn-xs btn-outline" id="btn-copy-curl">Sao chép cURL</button>
                 </div>
               </div>
               <pre class="code-box code-sm" id="inspector-request">—</pre>
@@ -1031,13 +1151,13 @@
               <div class="inspector-code-head">
                 <div class="btn-group">
                   <h4>Thông điệp trả về (Response Payload)</h4>
-                  <button type="button" class="btn btn-xs btn-active-choice" id="resp-tab-body">📦 Response Body</button>
-                  <button type="button" class="btn btn-xs btn-outline" id="resp-tab-headers">🧾 HTTP Headers</button>
-                  <button type="button" class="btn btn-xs btn-outline" id="resp-tab-contract">🔎 Kiểm Contract</button>
+                  <button type="button" class="btn btn-xs btn-active-choice" id="resp-tab-body">Response Body</button>
+                  <button type="button" class="btn btn-xs btn-outline" id="resp-tab-headers">HTTP Headers</button>
+                  <button type="button" class="btn btn-xs btn-outline" id="resp-tab-contract">Kiểm Contract</button>
                 </div>
-                <button type="button" class="btn btn-xs btn-outline" id="btn-copy-resp">📋 Copy Response</button>
+                <button type="button" class="btn btn-xs btn-outline" id="btn-copy-resp">Sao chép Response</button>
               </div>
-              <pre class="code-box code-lg" id="inspector-response">Nhấn "⚡ Execute Service" để gửi thông điệp tới Spring Boot Backend và xem kết quả tại đây.</pre>
+              <pre class="code-box code-lg" id="inspector-response">Nhấn "Gọi dịch vụ" để gửi thông điệp tới Spring Boot Backend và xem kết quả tại đây.</pre>
               <pre class="code-box code-lg hidden" id="inspector-resp-headers"></pre>
               <div class="visual-result hidden" id="inspector-resp-contract"></div>
             </div>
@@ -1098,8 +1218,8 @@
               </div>
 
               <div class="mt-12 btn-group">
-                <button type="button" class="btn btn-primary flex-1" id="btn-run-workflow">▶ Chạy Chuỗi Điều phối (Orchestrate)</button>
-                <button type="button" class="btn btn-outline" id="btn-wf-to-consumer">⚡ Gọi đơn lẻ ở Consumer</button>
+                <button type="button" class="btn btn-primary flex-1" id="btn-run-workflow">Chạy Chuỗi Điều phối (Orchestrate)</button>
+                <button type="button" class="btn btn-outline" id="btn-wf-to-consumer">Gọi đơn lẻ ở Consumer</button>
               </div>
               <div id="workflow-results" class="visual-result hidden"></div>
             </div>
@@ -1193,8 +1313,8 @@
                   </div>
                 </div>
                 <div class="lab-actions">
-                  <button class="btn btn-sm btn-outline" data-fault-trigger="no-auth">⚡ Gây lỗi (401)</button>
-                  <button class="btn btn-sm btn-secondary" data-fault-fix="no-auth">🛡 Cấp Token &amp; Thử lại</button>
+                  <button class="btn btn-sm btn-outline" data-fault-trigger="no-auth">Gây lỗi (401)</button>
+                  <button class="btn btn-sm btn-secondary" data-fault-fix="no-auth">Cấp Token &amp; Thử lại</button>
                 </div>
               </div>
 
@@ -1219,8 +1339,8 @@
                   </div>
                 </div>
                 <div class="lab-actions">
-                  <button class="btn btn-sm btn-outline" data-fault-trigger="bad-tx">⚡ Gây lỗi (500)</button>
-                  <button class="btn btn-sm btn-secondary" data-fault-fix="bad-tx">🛡 Bật Saga Hoàn kho</button>
+                  <button class="btn btn-sm btn-outline" data-fault-trigger="bad-tx">Gây lỗi (500)</button>
+                  <button class="btn btn-sm btn-secondary" data-fault-fix="bad-tx">Bật Saga Hoàn kho</button>
                 </div>
               </div>
 
@@ -1245,8 +1365,8 @@
                   </div>
                 </div>
                 <div class="lab-actions">
-                  <button class="btn btn-sm btn-outline" data-fault-trigger="timeout">⚡ Gây lỗi (504)</button>
-                  <button class="btn btn-sm btn-secondary" data-fault-fix="timeout">🛡 Bật Self-Healing Node-2</button>
+                  <button class="btn btn-sm btn-outline" data-fault-trigger="timeout">Gây lỗi (504)</button>
+                  <button class="btn btn-sm btn-secondary" data-fault-fix="timeout">Bật Self-Healing Node-2</button>
                 </div>
               </div>
 
@@ -1271,8 +1391,8 @@
                   </div>
                 </div>
                 <div class="lab-actions">
-                  <button class="btn btn-sm btn-outline" data-fault-trigger="breaking">⚡ Gây lỗi (422)</button>
-                  <button class="btn btn-sm btn-secondary" data-fault-fix="breaking">🛡 Khôi phục Contract v1</button>
+                  <button class="btn btn-sm btn-outline" data-fault-trigger="breaking">Gây lỗi (422)</button>
+                  <button class="btn btn-sm btn-secondary" data-fault-fix="breaking">Khôi phục Contract v1</button>
                 </div>
               </div>
 
@@ -1297,8 +1417,8 @@
                   </div>
                 </div>
                 <div class="lab-actions">
-                  <button class="btn btn-sm btn-outline" data-fault-trigger="stale">⚡ Gây lỗi (404)</button>
-                  <button class="btn btn-sm btn-secondary" data-fault-fix="stale">🛡 Đồng bộ Endpoint v1</button>
+                  <button class="btn btn-sm btn-outline" data-fault-trigger="stale">Gây lỗi (404)</button>
+                  <button class="btn btn-sm btn-secondary" data-fault-fix="stale">Đồng bộ Endpoint v1</button>
                 </div>
               </div>
 
@@ -1323,8 +1443,8 @@
                   </div>
                 </div>
                 <div class="lab-actions">
-                  <button class="btn btn-sm btn-outline" data-fault-trigger="ratelimit">⚡ Bắn 6x gây 429</button>
-                  <button class="btn btn-sm btn-secondary" data-fault-fix="ratelimit">🛡 Gỡ giới hạn &amp; Gọi lại</button>
+                  <button class="btn btn-sm btn-outline" data-fault-trigger="ratelimit">Bắn 6x gây 429</button>
+                  <button class="btn btn-sm btn-secondary" data-fault-fix="ratelimit">Gỡ giới hạn &amp; Gọi lại</button>
                 </div>
               </div>
             </div>
@@ -1341,6 +1461,7 @@
               </div>
               <div class="btn-group">
                 <span class="badge badge-green" id="db-revenue-pill">Tổng thu: 0 đ</span>
+                <button type="button" class="btn btn-sm btn-danger" id="btn-db-clean-tx">Dọn giao dịch thử nghiệm</button>
                 <button type="button" class="btn btn-sm btn-primary" id="btn-refresh-db">↻ Làm mới dữ liệu MySQL</button>
               </div>
             </div>
@@ -1386,7 +1507,7 @@
                   </select>
                 </div>
                 <div class="form-row full">
-                  <button type="submit" class="btn btn-primary">💾 Lưu Hồ sơ vào MySQL</button>
+                  <button type="submit" class="btn btn-primary">Lưu Hồ sơ vào MySQL</button>
                 </div>
               </form>
             </div>
@@ -1414,10 +1535,10 @@
                 </div>
                 <div class="form-row">
                   <label>Đơn giá (VND)</label>
-                  <input type="number" id="db-prod-price" value="8500000" min="1000" step="10000" />
+                  <input type="number" id="db-prod-price" value="8500000" min="1000" step="1000" />
                 </div>
                 <div class="form-row full">
-                  <button type="submit" class="btn btn-secondary">💾 Lưu Sản phẩm vào MySQL</button>
+                  <button type="submit" class="btn btn-secondary">Lưu Sản phẩm vào MySQL</button>
                 </div>
               </form>
             </div>
@@ -1457,7 +1578,7 @@
               </div>
               <div class="btn-group">
                 <button type="button" class="btn btn-sm btn-outline" id="btn-prov-export-report">⬇ Xuất Báo cáo JSON</button>
-                <button type="button" class="btn btn-sm btn-outline" id="btn-prov-to-db">🗄 Mở Quản trị MySQL</button>
+                <button type="button" class="btn btn-sm btn-outline" id="btn-prov-to-db">Mở Quản trị MySQL</button>
                 <button type="button" class="btn btn-sm btn-primary" id="btn-prov-metrics-refresh">↻ Cập nhật số liệu</button>
               </div>
             </div>
@@ -1487,6 +1608,17 @@
               <div id="provider-resource-summary" class="scenario-list"></div>
             </div>
           </div>
+
+          <div class="card mt-16">
+            <div class="card-header">
+              <div>
+                <h2>Phân tích Chất lượng SLA &amp; Giao thức (MySQL Analytics)</h2>
+                <p class="card-desc">Dữ liệu tổng hợp trực tiếp từ <code>/api/data/analytics</code> trên bảng <code>trace_logs</code> &amp; giao dịch.</p>
+              </div>
+              <span class="badge badge-purple" id="provider-analytics-badge">Live MySQL</span>
+            </div>
+            <div id="provider-analytics-grid" class="db-metrics-grid"></div>
+          </div>
         </section>
 
         <!-- ==================== TAB 8: CONSUMER RECEIPTS & TRACKING (CONSUMER ONLY) ==================== -->
@@ -1499,9 +1631,15 @@
               </div>
               <div class="btn-group">
                 <input type="text" id="receipts-search-input" class="input-sm" placeholder="Tìm mã GD, vận đơn, người nhận..." />
-                <button type="button" class="btn btn-sm btn-accent" id="btn-receipts-new-call">⚡ Gọi dịch vụ mới</button>
+                <button type="button" class="btn btn-sm btn-accent" id="btn-receipts-new-call">Gọi dịch vụ mới</button>
                 <button type="button" class="btn btn-sm btn-outline" id="btn-receipts-refresh">↻ Làm mới</button>
               </div>
+            </div>
+            <div class="filter-pills mb-10" id="receipts-type-filter">
+              <button type="button" class="filter-pill active" data-rec-filter="ALL">Tất cả giao dịch</button>
+              <button type="button" class="filter-pill" data-rec-filter="PAYMENTS">Chỉ Thanh toán</button>
+              <button type="button" class="filter-pill" data-rec-filter="SHIPMENTS">Chỉ Vận đơn</button>
+              <button type="button" class="filter-pill" data-rec-filter="NOTIFICATIONS">Chỉ Thông báo</button>
             </div>
             <div class="db-metrics-grid" id="consumer-receipts-kpis"></div>
           </div>
@@ -1544,8 +1682,8 @@
                   <option value="/services/payment/v1/charge">Payment Service (/payment/v1)</option>
                   <option value="/services/student/v1/lookup">Student Service (/student/v1)</option>
                 </select>
-                <button type="button" class="btn btn-primary" id="btn-ops-run-stress">🔥 Bắn Stress Test 6x</button>
-                <button type="button" class="btn btn-secondary" id="btn-ops-heal-all">🩺 Khôi phục Toàn hệ thống</button>
+                <button type="button" class="btn btn-primary" id="btn-ops-run-stress">Chạy Stress Test 6x</button>
+                <button type="button" class="btn btn-secondary" id="btn-ops-heal-all">Khôi phục hệ thống</button>
                 <button type="button" class="btn btn-outline" id="btn-ops-reset-qos">↺ Khôi phục QoS</button>
               </div>
             </div>
@@ -1585,8 +1723,8 @@
                   <h2>Nhật ký Lỗi &amp; Cảnh báo (HTTP 4xx / 5xx)</h2>
                 </div>
                 <div class="btn-group">
-                  <button type="button" class="btn btn-xs btn-outline" id="btn-ops-export-errors">⬇ Xuất Lỗi JSON</button>
-                  <button type="button" class="btn btn-xs btn-outline" id="btn-ops-to-faultlab">🛡 Mở Fault Lab</button>
+                  <button type="button" class="btn btn-xs btn-outline" id="btn-ops-export-errors">↓ Xuất Lỗi JSON</button>
+                  <button type="button" class="btn btn-xs btn-outline" id="btn-ops-to-faultlab">Mở Fault Lab</button>
                 </div>
               </div>
               <div id="ops-error-logs" class="orders-list"></div>
@@ -1665,11 +1803,24 @@
             <input type="text" id="edit-prof-org" placeholder="Nhập tổ chức mới..." />
           </div>
           <div class="form-row full" style="display:flex;justify-content:flex-end">
-            <button type="submit" class="btn btn-sm btn-primary">💾 Lưu Hồ sơ Tài khoản</button>
+            <button type="submit" class="btn btn-sm btn-primary">Lưu Hồ sơ Tài khoản</button>
+          </div>
+        </form>
+        <form id="form-change-password" class="form-grid mt-12" style="padding-top:12px;border-top:1px solid var(--border)">
+          <div class="form-row">
+            <label for="chg-pw-current">Mật khẩu hiện tại</label>
+            <input type="password" id="chg-pw-current" placeholder="Nhập mật khẩu cũ..." required />
+          </div>
+          <div class="form-row">
+            <label for="chg-pw-new">Mật khẩu mới (>= 4 ký tự)</label>
+            <input type="password" id="chg-pw-new" placeholder="Nhập mật khẩu mới..." required />
+          </div>
+          <div class="form-row full" style="display:flex;justify-content:flex-end">
+            <button type="submit" class="btn btn-sm btn-secondary">Cập nhật Mật khẩu</button>
           </div>
         </form>
         <div class="mt-12 modal-footer-actions">
-          <button type="button" id="btn-modal-to-portal" class="btn btn-outline">🚪 Quay về Màn hình Đăng nhập / Đăng ký</button>
+          <button type="button" id="btn-modal-to-portal" class="btn btn-outline">Quay về Đăng nhập / Đăng ký</button>
         </div>
       </div>
     </div>
@@ -1689,10 +1840,10 @@
         <div id="svc-modal-body"></div>
         <div id="svc-modal-probe-out" class="visual-result hidden mt-12"></div>
         <div class="mt-12 btn-group">
-          <button type="button" id="btn-svc-modal-probe" class="btn btn-primary">💓 Chạy Endpoint Probe ngay</button>
-          <button type="button" id="btn-svc-modal-consume" class="btn btn-accent">⚡ Dùng ở Consumer</button>
-          <button type="button" id="btn-svc-modal-contract" class="btn btn-secondary">📜 Hợp đồng &amp; WSDL</button>
-          <button type="button" id="btn-svc-modal-provider" class="btn btn-outline">⚙ Vận hành Provider</button>
+          <button type="button" id="btn-svc-modal-probe" class="btn btn-primary">Kiểm tra Endpoint</button>
+          <button type="button" id="btn-svc-modal-consume" class="btn btn-accent">Dùng ở Consumer</button>
+          <button type="button" id="btn-svc-modal-contract" class="btn btn-secondary">Hợp đồng &amp; WSDL</button>
+          <button type="button" id="btn-svc-modal-provider" class="btn btn-outline">Vận hành Provider</button>
         </div>
       </div>
     </div>

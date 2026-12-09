@@ -10,6 +10,7 @@ import vn.edu.soa.util.SoapXmlHelper;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 
 @RestController
 public class SoaServicesController {
@@ -639,6 +640,75 @@ public class SoaServicesController {
         return soapXmlHelper.buildResponse(200, resp, format, "PaymentCharge");
     }
 
+    // 5b. Payment Service - Refund Transaction
+    @PostMapping("/services/payment/v1/refund")
+    public ResponseEntity<String> paymentRefund(
+            @RequestBody(required = false) String rawBody,
+            @RequestParam(name = "format", required = false) String formatParam,
+            HttpServletRequest request) {
+        long startMs = System.currentTimeMillis();
+        String format = soapXmlHelper.detectFormat(request, formatParam);
+        String protocol = protocolLabel(format);
+        String consumerChannel = nonEmptyHeader(request, "X-Consumer-Channel", "Web Portal");
+
+        ResponseEntity<String> policyBlocked = applyGatewayPolicies("Payment Gateway (Refund)", consumerChannel, protocol, format, "PaymentRefund", startMs);
+        if (policyBlocked != null) {
+            return policyBlocked;
+        }
+
+        SoaStateService.AuthCheckResult authCheck = stateService.verifyBearerToken(request.getHeader("Authorization"));
+        if (!authCheck.valid()) {
+            Map<String, Object> errData = ordered("code", "401 UNAUTHORIZED", "error", authCheck.error());
+            return soapXmlHelper.buildResponse(401, errData, format, "PaymentRefund");
+        }
+
+        Map<String, Object> payload;
+        try {
+            payload = soapXmlHelper.parsePayload(rawBody, format);
+        } catch (Exception e) {
+            return soapXmlHelper.buildResponse(400, ordered("code", "400 BAD_REQUEST", "error", "Payload không đúng chuẩn JSON/XML"), format, "PaymentRefund");
+        }
+
+        String txId = str(payload.get("transactionId"));
+        if (txId.isEmpty()) {
+            return soapXmlHelper.buildResponse(400, ordered("code", "400 MISSING_TRANSACTION_ID", "error", "Vui lòng nhập mã giao dịch (transactionId) cần hoàn tiền."), format, "PaymentRefund");
+        }
+
+        SoaStateService.PaymentRefundResult result = stateService.refundPaymentTransaction(txId);
+        if ("NOT_FOUND".equals(result.status())) {
+            Map<String, Object> notFound = new LinkedHashMap<>();
+            notFound.put("code", "404 TRANSACTION_NOT_FOUND");
+            notFound.put("error", result.error());
+            notFound.put("transactionId", txId);
+            stateService.addTraceLog("ERROR", "Consumer (" + consumerChannel + ")", "Payment Gateway (Refund)", protocol, 404,
+                    System.currentTimeMillis() - startMs, "Không tìm thấy giao dịch " + txId + " để hoàn tiền", payload, notFound);
+            return soapXmlHelper.buildResponse(404, notFound, format, "PaymentRefund");
+        }
+        if ("ALREADY_REFUNDED".equals(result.status())) {
+            Map<String, Object> conflict = new LinkedHashMap<>();
+            conflict.put("code", "409 ALREADY_REFUNDED");
+            conflict.put("error", result.error());
+            conflict.put("transactionId", txId);
+            stateService.addTraceLog("ERROR", "Consumer (" + consumerChannel + ")", "Payment Gateway (Refund)", protocol, 409,
+                    System.currentTimeMillis() - startMs, "Giao dịch " + txId + " đã hoàn tiền trước đó", payload, conflict);
+            return soapXmlHelper.buildResponse(409, conflict, format, "PaymentRefund");
+        }
+
+        var p = result.payment();
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("transactionId", p.getTransactionId());
+        resp.put("orderRef", p.getOrderRef());
+        resp.put("method", p.getMethod());
+        resp.put("refundedAmountVnd", p.getAmountVnd());
+        resp.put("status", p.getStatus());
+        resp.put("refundedAt", Instant.now().toString());
+        resp.put("message", "Đã hoàn tiền thành công " + p.getAmountVnd() + " đ cho giao dịch " + p.getTransactionId());
+
+        stateService.addTraceLog("COMPENSATION", "Consumer (" + consumerChannel + ")", "Payment Gateway (Refund)", protocol, 200,
+                System.currentTimeMillis() - startMs, "Hoàn tiền giao dịch " + p.getTransactionId() + " (" + p.getAmountVnd() + " đ)", payload, resp);
+        return soapXmlHelper.buildResponse(200, resp, format, "PaymentRefund");
+    }
+
     // 6. Notification Service (Email / SMS / Push)
     @PostMapping("/services/notification/v1/send")
     public ResponseEntity<String> sendNotification(
@@ -903,8 +973,20 @@ public class SoaServicesController {
         resp.put("serviceId", customSvc.getId());
         if (pathname.contains("/currency/")) {
             double amount = parseDouble(payload.get("amount"), 100.0);
+            if (amount <= 0) {
+                Map<String, Object> err = ordered("code", "400 INVALID_AMOUNT", "error", "Số tiền quy đổi (amount) phải lớn hơn 0.");
+                stateService.addTraceLog("ERROR", "Consumer (" + consumerChannel + ")", customSvc.getName(), protocol, 400,
+                        System.currentTimeMillis() - startMs, "Số tiền quy đổi không hợp lệ: " + amount, payload, err);
+                return soapXmlHelper.buildResponse(400, err, format, "CurrencyConvert");
+            }
             String from = str(payload.get("fromCurrency")).toUpperCase();
             if (from.isEmpty()) from = "USD";
+            if (!Set.of("USD", "EUR", "JPY", "GBP").contains(from)) {
+                Map<String, Object> err = ordered("code", "400 UNSUPPORTED_CURRENCY", "error", "Không hỗ trợ loại tiền tệ: " + from);
+                stateService.addTraceLog("ERROR", "Consumer (" + consumerChannel + ")", customSvc.getName(), protocol, 400,
+                        System.currentTimeMillis() - startMs, "Mã tiền tệ không được hỗ trợ: " + from, payload, err);
+                return soapXmlHelper.buildResponse(400, err, format, "CurrencyConvert");
+            }
             long rate = switch (from) {
                 case "EUR" -> 27_200L;
                 case "JPY" -> 168L;

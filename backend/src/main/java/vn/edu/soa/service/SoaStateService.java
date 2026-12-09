@@ -805,11 +805,11 @@ public class SoaStateService {
         if (uname.length() < 3 || !uname.matches("[a-z0-9_.-]+")) {
             return StudioAuthResult.error(400, "Tên đăng nhập phải từ 3 ký tự (chữ thường, số, ., _, -).");
         }
-        if (password == null || password.length() < 4) {
-            return StudioAuthResult.error(400, "Mật khẩu phải có ít nhất 4 ký tự.");
+        if (password == null || password.isBlank() || password.length() < 4) {
+            return StudioAuthResult.error(400, "Mật khẩu phải có ít nhất 4 ký tự và không chỉ gồm khoảng trắng.");
         }
-        if (fname.isEmpty()) {
-            return StudioAuthResult.error(400, "Vui lòng nhập họ và tên.");
+        if (fname.length() < 2) {
+            return StudioAuthResult.error(400, "Vui lòng nhập họ và tên hợp lệ (tối thiểu 2 ký tự).");
         }
         if (!VALID_ROLES.contains(r)) {
             return StudioAuthResult.error(400, "Vai trò không hợp lệ.");
@@ -850,6 +850,12 @@ public class SoaStateService {
         return StudioAuthResult.ok(sessionToken, toUserModel(acc));
     }
 
+    public boolean isStudioUsernameAvailable(String username) {
+        String uname = username == null ? "" : username.trim().toLowerCase();
+        if (uname.length() < 3 || !uname.matches("[a-z0-9_.-]+")) return false;
+        return !userRepository.existsById(uname);
+    }
+
     public UserAccount getStudioUserByToken(String authHeader) {
         String token = extractBearer(authHeader);
         if (token.isEmpty()) return null;
@@ -876,6 +882,35 @@ public class SoaStateService {
         return toUserModel(userRepository.save(entity));
     }
 
+    @Transactional
+    public StudioAuthResult changeStudioPassword(String authHeader, String currentPassword, String newPassword) {
+        String token = extractBearer(authHeader);
+        if (token.isEmpty()) {
+            return StudioAuthResult.error(401, "Phiên đăng nhập không hợp lệ.");
+        }
+        String uname = studioSessions.get(token);
+        if (uname == null) {
+            return StudioAuthResult.error(401, "Phiên đăng nhập đã hết hạn.");
+        }
+        Optional<UserEntity> opt = userRepository.findById(uname);
+        if (opt.isEmpty()) {
+            return StudioAuthResult.error(401, "Không tìm thấy tài khoản.");
+        }
+        UserEntity entity = opt.get();
+        if (currentPassword == null || !currentPassword.equals(entity.getPassword())) {
+            return StudioAuthResult.error(400, "Mật khẩu hiện tại không chính xác.");
+        }
+        if (newPassword == null || newPassword.isBlank() || newPassword.length() < 4) {
+            return StudioAuthResult.error(400, "Mật khẩu mới phải có ít nhất 4 ký tự và không chỉ gồm khoảng trắng.");
+        }
+        entity.setPassword(newPassword);
+        userRepository.save(entity);
+        addTraceLog("AUTH", entity.getFullName() + " (" + entity.getRole() + ")", "MySQL Users Table", "REST/JSON", 200, 3,
+                "Đổi mật khẩu thành công cho \"" + uname + "\"",
+                Map.of("username", uname), Map.of("passwordUpdated", true));
+        return StudioAuthResult.ok(token, toUserModel(entity));
+    }
+
     public void logoutStudioSession(String authHeader) {
         String token = extractBearer(authHeader);
         if (!token.isEmpty()) studioSessions.remove(token);
@@ -888,6 +923,49 @@ public class SoaStateService {
         }
         list.sort(Comparator.comparing(UserAccount::getRole).thenComparing(UserAccount::getUsername));
         return list;
+    }
+
+    private static final Set<String> PROTECTED_USERNAMES = Set.of("provider", "registry", "consumer", "tester", "admin", "student");
+
+    @Transactional
+    public StudioAuthResult updateStudioUserRole(String username, String newRole) {
+        String uname = str(username).toLowerCase();
+        String role = str(newRole).toUpperCase();
+        if (!VALID_ROLES.contains(role)) {
+            return StudioAuthResult.error(400, "Vai trò không hợp lệ (chọn PROVIDER, REGISTRY, CONSUMER hoặc GOVERNANCE).");
+        }
+        Optional<UserEntity> opt = userRepository.findById(uname);
+        if (opt.isEmpty()) {
+            return StudioAuthResult.error(404, "Không tìm thấy tài khoản '" + uname + "'.");
+        }
+        if (PROTECTED_USERNAMES.contains(uname)) {
+            return StudioAuthResult.error(400, "Không thể đổi vai trò của tài khoản mẫu '" + uname + "'.");
+        }
+        UserEntity entity = opt.get();
+        String oldRole = entity.getRole();
+        entity.setRole(role);
+        userRepository.save(entity);
+        addTraceLog("AUTH", "Database Admin", "MySQL Users (" + uname + ")", "SQL/JPA", 200, 3,
+                "Cập nhật vai trò tài khoản \"" + uname + "\": " + oldRole + " -> " + role,
+                Map.of("username", uname, "newRole", role), Map.of("updated", true));
+        return StudioAuthResult.ok(null, toUserModel(entity));
+    }
+
+    @Transactional
+    public StudioAuthResult deleteStudioUser(String username) {
+        String uname = str(username).toLowerCase();
+        if (PROTECTED_USERNAMES.contains(uname)) {
+            return StudioAuthResult.error(400, "Không thể xóa tài khoản mẫu hệ thống '" + uname + "'.");
+        }
+        if (!userRepository.existsById(uname)) {
+            return StudioAuthResult.error(404, "Không tìm thấy tài khoản '" + uname + "'.");
+        }
+        userRepository.deleteById(uname);
+        studioSessions.entrySet().removeIf(e -> uname.equals(e.getValue()));
+        addTraceLog("AUTH", "Database Admin", "MySQL Users (" + uname + ")", "SQL/JPA", 200, 3,
+                "Xóa tài khoản mở rộng \"" + uname + "\" khỏi MySQL",
+                Map.of("username", uname), Map.of("deleted", true));
+        return StudioAuthResult.ok(null, null);
     }
 
     private String createStudioSession(String username) {
@@ -994,6 +1072,101 @@ public class SoaStateService {
 
     public ShipmentEntity findShipment(String trackingCode) {
         return shipmentRepository.findById(trackingCode).orElse(null);
+    }
+
+    @Transactional
+    public PaymentRefundResult refundPaymentTransaction(String txId) {
+        String id = str(txId);
+        if (id.isEmpty()) {
+            return new PaymentRefundResult("NOT_FOUND", null, "Cần cung cấp mã giao dịch (transactionId).");
+        }
+        Optional<PaymentEntity> opt = paymentRepository.findById(id);
+        if (opt.isEmpty()) {
+            return new PaymentRefundResult("NOT_FOUND", null, "Không tìm thấy giao dịch " + id + " trong MySQL.");
+        }
+        PaymentEntity p = opt.get();
+        if ("REFUNDED".equalsIgnoreCase(p.getStatus())) {
+            return new PaymentRefundResult("ALREADY_REFUNDED", p, "Giao dịch " + id + " đã được hoàn tiền trước đó.");
+        }
+        p.setStatus("REFUNDED");
+        paymentRepository.save(p);
+        return new PaymentRefundResult("OK", p, null);
+    }
+
+    @Transactional
+    public Map<String, Object> clearDemoTransactions() {
+        long ordersRemoved = orderRepository.count();
+        long paymentsRemoved = paymentRepository.count();
+        long shipmentsRemoved = shipmentRepository.count();
+        long notificationsRemoved = notificationRepository.count();
+
+        orderRepository.deleteAll();
+        paymentRepository.deleteAll();
+        shipmentRepository.deleteAll();
+        notificationRepository.deleteAll();
+
+        Map<String, Object> summary = new LinkedHashMap<>();
+        summary.put("clearedOrders", ordersRemoved);
+        summary.put("clearedPayments", paymentsRemoved);
+        summary.put("clearedShipments", shipmentsRemoved);
+        summary.put("clearedNotifications", notificationsRemoved);
+        addTraceLog("COMPENSATION", "Database Admin", "MySQL Transactions", "SQL/JPA", 200, 4,
+                "Dọn giao dịch thử nghiệm: " + ordersRemoved + " đơn, " + paymentsRemoved + " thanh toán, " + shipmentsRemoved + " vận đơn, " + notificationsRemoved + " thông báo",
+                Map.of("action", "CLEAR_DEMO_TRANSACTIONS"), summary);
+        return summary;
+    }
+
+    public Map<String, Object> getAnalyticsOverview() {
+        List<TraceLogEntity> logs = traceLogRepository.findAll();
+        long totalRequests = logs.size();
+        long errorCount = 0;
+        long slaBreachCount = 0;
+        long totalLatency = 0;
+        Map<String, Long> protocolBreakdown = new LinkedHashMap<>();
+
+        for (TraceLogEntity log : logs) {
+            if (log.getStatusCode() >= 400) errorCount++;
+            if (log.getLatencyMs() > 150) slaBreachCount++;
+            totalLatency += log.getLatencyMs();
+            String proto = nonEmptyOr(str(log.getProtocol()), "REST/JSON");
+            protocolBreakdown.merge(proto, 1L, Long::sum);
+        }
+
+        double errorRatePct = totalRequests == 0 ? 0.0 : Math.round((errorCount * 1000.0) / totalRequests) / 10.0;
+        long avgLatencyMs = totalRequests == 0 ? 0L : Math.round((double) totalLatency / totalRequests);
+
+        List<PaymentEntity> payments = paymentRepository.findAllByOrderByPaidAtDesc();
+        long paidRevenueVnd = 0;
+        long refundedAmountVnd = 0;
+        for (PaymentEntity p : payments) {
+            if ("REFUNDED".equalsIgnoreCase(p.getStatus())) {
+                refundedAmountVnd += p.getAmountVnd();
+            } else if ("PAID".equalsIgnoreCase(p.getStatus()) || "SUCCESS".equalsIgnoreCase(p.getStatus())) {
+                paidRevenueVnd += p.getAmountVnd();
+            }
+        }
+
+        List<ShipmentEntity> shipments = shipmentRepository.findAllByOrderByCreatedAtDesc();
+        long shippingRevenueVnd = 0;
+        long activeShipments = 0;
+        for (ShipmentEntity s : shipments) {
+            shippingRevenueVnd += s.getShippingFeeVnd();
+            if (!"DELIVERED".equalsIgnoreCase(s.getStatus())) activeShipments++;
+        }
+
+        Map<String, Object> res = new LinkedHashMap<>();
+        res.put("totalRequests", totalRequests);
+        res.put("errorCount", errorCount);
+        res.put("errorRatePct", errorRatePct);
+        res.put("slaBreachCount", slaBreachCount);
+        res.put("avgLatencyMs", avgLatencyMs);
+        res.put("protocolBreakdown", protocolBreakdown);
+        res.put("paidRevenueVnd", paidRevenueVnd);
+        res.put("refundedAmountVnd", refundedAmountVnd);
+        res.put("shippingRevenueVnd", shippingRevenueVnd);
+        res.put("totalOrders", orderRepository.count());
+        res.put("activeShipments", activeShipments);
+        return res;
     }
 
     public Map<String, Object> getDatabaseSummary() {
@@ -1182,6 +1355,9 @@ public class SoaStateService {
     }
 
     public record RegisterResult(boolean created, ServiceMetadata service) {
+    }
+
+    public record PaymentRefundResult(String status, PaymentEntity payment, String error) {
     }
 
     public record AuthCheckResult(boolean valid, String error, String warning, TokenInfo user) {

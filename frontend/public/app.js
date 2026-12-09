@@ -64,52 +64,56 @@
       code: 'PROVIDER',
       name: 'Nhà cung cấp dịch vụ',
       defaultTab: 'provider',
+      activeBtnCls: 'btn-primary',
       demoUsername: 'provider',
       heroTitle: 'Cổng Nhà cung cấp Dịch vụ (Service Provider Portal)',
       heroDesc: 'Không gian riêng dành cho Provider: Quản lý 7+ dịch vụ lõi, trực tiếp CRUD bảng MySQL và theo dõi doanh thu vận hành.',
       actions: [
-        { label: '⚙ Vận hành Dịch vụ', tab: 'provider', cls: 'btn-primary' },
-        { label: '🗄 Quản trị MySQL', tab: 'database', cls: 'btn-outline' },
-        { label: '📊 Thống kê & Doanh thu', tab: 'provider-metrics', cls: 'btn-outline' }
+        { label: 'Vận hành Dịch vụ', tab: 'provider', cls: 'btn-primary' },
+        { label: 'Quản trị MySQL', tab: 'database', cls: 'btn-outline' },
+        { label: 'Thống kê & Doanh thu', tab: 'provider-metrics', cls: 'btn-outline' }
       ]
     },
     REGISTRY: {
       code: 'REGISTRY',
       name: 'Quản trị Danh mục',
       defaultTab: 'registry',
+      activeBtnCls: 'btn-secondary',
       demoUsername: 'registry',
       heroTitle: 'Cổng Quản trị Danh mục & Hợp đồng (Service Registry)',
       heroDesc: 'Không gian riêng cho Registry Admin: Duyệt danh mục dịch vụ, kiểm định JSON Schema / WSDL XML và giám sát Register/Find.',
       actions: [
-        { label: '◫ Danh mục & Tìm kiếm', tab: 'registry', cls: 'btn-secondary' },
-        { label: '📜 Hợp đồng JSON / WSDL', tab: 'registry-contracts', cls: 'btn-outline' },
-        { label: '🔎 Nhật ký Register & Find', tab: 'registry-audit', cls: 'btn-outline' }
+        { label: 'Danh mục & Tìm kiếm', tab: 'registry', cls: 'btn-secondary' },
+        { label: 'Hợp đồng JSON / WSDL', tab: 'registry-contracts', cls: 'btn-outline' },
+        { label: 'Nhật ký Register & Find', tab: 'registry-audit', cls: 'btn-outline' }
       ]
     },
     CONSUMER: {
       code: 'CONSUMER',
       name: 'Ứng dụng Khách',
       defaultTab: 'consumer',
+      activeBtnCls: 'btn-accent',
       demoUsername: 'consumer',
       heroTitle: 'Cổng Ứng dụng Khách (Service Consumer Client)',
       heroDesc: 'Không gian trải nghiệm dịch vụ dành cho Khách hàng/Client: Gọi dịch vụ đa kênh, đặt hàng chuỗi & xem biên lai cá nhân.',
       actions: [
-        { label: '⚡ Gọi & Sử dụng Dịch vụ', tab: 'consumer', cls: 'btn-accent' },
-        { label: '⛓ Đặt hàng & Điều phối', tab: 'workflow', cls: 'btn-outline' },
-        { label: '🧾 Biên lai & Vận đơn', tab: 'consumer-receipts', cls: 'btn-outline' }
+        { label: 'Gọi & Sử dụng Dịch vụ', tab: 'consumer', cls: 'btn-accent' },
+        { label: 'Đặt hàng & Điều phối', tab: 'workflow', cls: 'btn-outline' },
+        { label: 'Biên lai & Vận đơn', tab: 'consumer-receipts', cls: 'btn-outline' }
       ]
     },
     GOVERNANCE: {
       code: 'OPERATIONS',
       name: 'Giám sát & Kiểm thử',
       defaultTab: 'faultlab',
+      activeBtnCls: 'btn-primary',
       demoUsername: 'tester',
       heroTitle: 'Trung tâm Giám sát SLA & Kiểm thử Sự cố (Operations & QA)',
       heroDesc: 'Không gian riêng cho Operations/QA: Giả lập 6 sự cố thực tế, theo dõi SLA 150ms & Live Trace, và kiểm thử chịu tải Rate Limit.',
       actions: [
-        { label: '🛡 Giả lập 6 Sự cố', tab: 'faultlab', cls: 'btn-primary' },
-        { label: '📈 Giám sát SLA & Trace', tab: 'overview', cls: 'btn-outline' },
-        { label: '🔥 Kiểm thử Tải & QoS', tab: 'ops-qos', cls: 'btn-outline' }
+        { label: 'Giả lập 6 Sự cố', tab: 'faultlab', cls: 'btn-primary' },
+        { label: 'Giám sát SLA & Trace', tab: 'overview', cls: 'btn-outline' },
+        { label: 'Kiểm thử Tải & QoS', tab: 'ops-qos', cls: 'btn-outline' }
       ]
     }
   };
@@ -126,6 +130,7 @@
     serviceStats: {},
     activeTokensCount: 0,
     dbSummary: null,
+    analytics: null,
     activeDbTable: 'students',
     dbSearch: '',
     highlightTrackingCode: null,
@@ -139,6 +144,7 @@
     auditFilter: 'ALL',
     auditSearch: '',
     receiptsSearch: '',
+    receiptsTypeFilter: 'ALL',
     fixedFaults: new Set(),
     logs: [],
     logFilter: 'ALL',
@@ -169,13 +175,18 @@
   const themeIconEl = document.getElementById('theme-icon');
   const themeLabelEl = document.getElementById('theme-label');
 
+  const SVG_MOON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+  const SVG_SUN = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>';
+  const SVG_EYE = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const SVG_EYE_OFF = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+
   function applyTheme(theme) {
     rootEl.setAttribute('data-theme', theme);
     localStorage.setItem('soa_theme', theme);
-    if (themeIconEl) themeIconEl.textContent = theme === 'dark' ? '☀️' : '🌙';
+    if (themeIconEl) themeIconEl.innerHTML = theme === 'dark' ? SVG_SUN : SVG_MOON;
     if (themeLabelEl) themeLabelEl.textContent = theme === 'dark' ? 'Sáng' : 'Tối';
     const authIcon = document.getElementById('auth-theme-icon');
-    if (authIcon) authIcon.textContent = theme === 'dark' ? '☀️' : '🌙';
+    if (authIcon) authIcon.innerHTML = theme === 'dark' ? SVG_SUN : SVG_MOON;
   }
 
   applyTheme(localStorage.getItem('soa_theme') || 'light');
@@ -209,6 +220,15 @@
   function switchTab(tabId) {
     navBtns.forEach((b) => b.classList.toggle('active', b.dataset.tab === tabId));
     tabPanels.forEach((p) => p.classList.toggle('active', p.id === `tab-${tabId}`));
+
+    const activeRole = state.currentUser?.role || 'PROVIDER';
+    const activeCls = ROLE_CONFIG[activeRole]?.activeBtnCls || 'btn-primary';
+    document.querySelectorAll('#role-hero-actions [data-hero-tab]').forEach((btn) => {
+      const isMatch = btn.dataset.heroTab === tabId;
+      btn.classList.remove('btn-primary', 'btn-secondary', 'btn-accent', 'btn-outline');
+      btn.classList.add(isMatch ? activeCls : 'btn-outline');
+    });
+
     const meta = PAGE_META[tabId];
     if (meta) {
       document.getElementById('page-title').textContent = meta.title;
@@ -348,11 +368,12 @@
   // 2. REFRESH SYSTEM STATE & LOGS
   // =========================================================================
   async function refreshAll() {
-    const [healthRes, provRes, logsRes, dbRes] = await Promise.all([
+    const [healthRes, provRes, logsRes, dbRes, analyticsRes] = await Promise.all([
       apiJson('/api/provider/health'),
       apiJson('/api/provider/state'),
       apiJson('/api/logs'),
-      apiJson('/api/data/summary')
+      apiJson('/api/data/summary'),
+      apiJson('/api/data/analytics')
     ]);
 
     if (healthRes.networkError || provRes.networkError) {
@@ -376,6 +397,9 @@
     }
     if (dbRes.ok) {
       state.dbSummary = dbRes.data || null;
+    }
+    if (analyticsRes.ok) {
+      state.analytics = analyticsRes.data || null;
     }
 
     renderOverview();
@@ -900,15 +924,15 @@
           : `<button class="btn btn-sm btn-primary" data-register="${escapeHtml(s.id)}">Đăng ký</button>`;
         const delBtn = CORE_SERVICE_IDS.has(s.id)
           ? ''
-          : `<button class="btn btn-sm btn-outline" data-delete-service="${escapeHtml(s.id)}" title="Xóa dịch vụ mở rộng khỏi MySQL">🗑</button>`;
+          : `<button class="btn btn-sm btn-outline" data-delete-service="${escapeHtml(s.id)}" title="Xóa dịch vụ mở rộng khỏi MySQL">Xóa</button>`;
         return `<div class="provider-card">
           <div class="provider-card-info">
             <strong>${escapeHtml(s.name)}</strong> ${regBadge} ${statusBadge(s.status)} ${callsBadge}
-            <p><code>${escapeHtml(s.endpoint)}</code> · v${escapeHtml(s.version)} · ${escapeHtml(s.providerName)}</p>
+            <p><code>${escapeHtml(s.id)}</code> · <code>${escapeHtml(s.endpoint)}</code> · v${escapeHtml(s.version)} · ${escapeHtml(s.providerName)}</p>
           </div>
           <div class="btn-group">
             ${btn}
-            <button class="btn btn-sm btn-outline" data-toggle-status="${escapeHtml(s.id)}" data-cur-status="${escapeHtml(s.status)}" title="Chuyển trạng thái UP / Bảo trì (DEGRADED)">${s.status === 'UP' ? '⏸ Bảo trì' : '▶ Bật UP'}</button>
+            <button class="btn btn-sm btn-outline" data-toggle-status="${escapeHtml(s.id)}" data-cur-status="${escapeHtml(s.status)}" title="Chuyển trạng thái UP / Bảo trì (DEGRADED)">${s.status === 'UP' ? 'Bảo trì' : 'Bật UP'}</button>
             <button class="btn btn-sm btn-outline" data-quick-bind="${escapeHtml(s.id)}" title="Kiểm tra nhanh Endpoint">Test →</button>
             ${delBtn}
           </div>
@@ -1149,7 +1173,7 @@
           <td>${authBadge}</td>
           <td>
             <div class="btn-group">
-              <button class="btn btn-sm btn-outline" data-detail-service="${escapeHtml(s.id)}">📄 Chi tiết</button>
+              <button class="btn btn-sm btn-outline" data-detail-service="${escapeHtml(s.id)}">Chi tiết</button>
               <button class="btn btn-sm btn-outline" data-view-contract="${escapeHtml(s.id)}">Hợp đồng</button>
               <button class="btn btn-sm btn-primary" data-use-service="${escapeHtml(s.id)}">Dùng ở Consumer</button>
             </div>
@@ -1442,9 +1466,19 @@
         </div>
       `;
     } else if (svc.id === 'payment-service') {
+      const paidTxns = (state.dbSummary?.payments || []).filter((p) => String(p.status || '').toUpperCase() !== 'REFUNDED').map((p) => p.transactionId);
+      const allTxns = (state.dbSummary?.payments || []).map((p) => p.transactionId);
+      const firstTx = paidTxns[0] || allTxns[0] || 'TXN-DEMO-01';
       container.innerHTML = `
         <div class="form-grid">
-          <div class="form-row">
+          <div class="form-row full">
+            <label>Thao tác cổng thanh toán (Operation)</label>
+            <select id="param-pay-mode">
+              <option value="charge">1. Thanh toán hóa đơn (/v1/charge)</option>
+              <option value="refund">2. Hoàn tiền giao dịch (/v1/refund)</option>
+            </select>
+          </div>
+          <div class="form-row" data-pay-group="charge">
             <label>Phương thức thanh toán</label>
             <select id="param-pay-method">
               <option value="VNPAY">VNPay QR</option>
@@ -1453,16 +1487,29 @@
               <option value="WALLET">Ví nội bộ</option>
             </select>
           </div>
-          <div class="form-row">
+          <div class="form-row" data-pay-group="charge">
             <label>Số tiền (VND)</label>
-            <input type="number" id="param-pay-amount" value="550000" min="1000" step="10000" />
+            <input type="number" id="param-pay-amount" value="550000" min="1000" step="1000" />
           </div>
-          <div class="form-row full">
+          <div class="form-row full" data-pay-group="charge">
             <label>Mã đơn tham chiếu (orderRef)</label>
             <input type="text" id="param-pay-ref" value="ORD-2026-01" />
           </div>
+          <div class="form-row full hidden" data-pay-group="refund">
+            <label>Mã giao dịch cần hoàn tiền (transactionId)</label>
+            <input type="text" id="param-pay-txid" list="pay-txid-list" value="${escapeHtml(firstTx)}" placeholder="vd: TXN-..." />
+            <datalist id="pay-txid-list">
+              ${allTxns.map((id) => `<option value="${escapeHtml(id)}"></option>`).join('')}
+            </datalist>
+          </div>
         </div>
       `;
+      const payModeSel = document.getElementById('param-pay-mode');
+      payModeSel?.addEventListener('change', () => {
+        const isRefund = payModeSel.value === 'refund';
+        container.querySelectorAll('[data-pay-group="charge"]').forEach((el) => el.classList.toggle('hidden', isRefund));
+        container.querySelectorAll('[data-pay-group="refund"]').forEach((el) => el.classList.toggle('hidden', !isRefund));
+      });
     } else if (svc.id === 'notification-service') {
       container.innerHTML = `
         <div class="form-grid">
@@ -1569,7 +1616,7 @@
           </div>
           <div class="form-row">
             <label>Số tiền cần quy đổi (amount)</label>
-            <input type="number" id="param-fx-amount" value="100" min="1" step="10" />
+            <input type="number" id="param-fx-amount" value="100" min="1" step="any" />
           </div>
         </div>
       `;
@@ -1608,6 +1655,9 @@
       return { city: document.getElementById('param-city').value };
     }
     if (svc.id === 'payment-service') {
+      if (document.getElementById('param-pay-mode')?.value === 'refund') {
+        return { transactionId: document.getElementById('param-pay-txid')?.value.trim() || '' };
+      }
       return {
         method: document.getElementById('param-pay-method').value,
         amountVnd: Number(document.getElementById('param-pay-amount').value || 0),
@@ -1693,6 +1743,29 @@ ${fields}
       return;
     }
 
+    if (status === 401) {
+      card.innerHTML = `
+        <div class="visual-result-header">
+          <div>
+            <strong>Thiếu Bearer Token xác thực (401 UNAUTHORIZED)</strong>
+            <div class="muted">${escapeHtml(parsedJson.error || 'Dịch vụ này yêu cầu Bearer Token từ Auth Service.')}</div>
+          </div>
+          <button type="button" class="btn btn-sm btn-primary" id="btn-inspector-auto-auth">Cấp Token &amp; Gọi lại ngay</button>
+        </div>
+      `;
+      card.classList.remove('hidden');
+      document.getElementById('btn-inspector-auto-auth')?.addEventListener('click', async () => {
+        const tok = await getFreshToken();
+        if (!tok) {
+          showToast('Không lấy được Token từ Auth Service.', 'error');
+          return;
+        }
+        await executeBoundService();
+        showToast('Đã cấp Token mới và tự động gọi lại dịch vụ!', 'success');
+      });
+      return;
+    }
+
     if (svcId === 'order-composite-service' && Array.isArray(parsedJson.steps)) {
       const badgeCls = status < 400 ? 'badge-green' : (status === 402 ? 'badge-purple' : 'badge-red');
       const statusLabel = parsedJson.status || parsedJson.orderStatus || `HTTP ${status}`;
@@ -1770,15 +1843,17 @@ ${fields}
     }
 
     if (svcId === 'payment-service' && parsedJson.transactionId) {
+      const isRefund = String(parsedJson.status || '').toUpperCase() === 'REFUNDED';
+      const displayAmount = isRefund ? parsedJson.refundedAmountVnd : parsedJson.amountVnd;
       card.innerHTML = `
         <div class="visual-result-header">
-          <strong>Biên lai Thanh toán · ${escapeHtml(parsedJson.method)}</strong>
-          <span class="badge badge-green">${escapeHtml(parsedJson.status)}</span>
+          <strong>${isRefund ? 'Biên lai Hoàn tiền' : 'Biên lai Thanh toán'} · ${escapeHtml(parsedJson.method || 'GATEWAY')}</strong>
+          <span class="badge ${isRefund ? 'badge-amber' : 'badge-green'}">${escapeHtml(parsedJson.status)}</span>
         </div>
         <div class="visual-kv-grid">
           <div class="visual-kv"><div class="visual-kv-label">Mã giao dịch</div><div class="visual-kv-val"><code>${escapeHtml(parsedJson.transactionId)}</code></div></div>
-          <div class="visual-kv"><div class="visual-kv-label">Số tiền</div><div class="visual-kv-val">${Number(parsedJson.amountVnd).toLocaleString('vi-VN')} đ</div></div>
-          <div class="visual-kv"><div class="visual-kv-label">Phí cổng (0.5%)</div><div class="visual-kv-val">${Number(parsedJson.feeVnd).toLocaleString('vi-VN')} đ</div></div>
+          <div class="visual-kv"><div class="visual-kv-label">${isRefund ? 'Số tiền hoàn' : 'Số tiền'}</div><div class="visual-kv-val">${Number(displayAmount || 0).toLocaleString('vi-VN')} đ</div></div>
+          <div class="visual-kv"><div class="visual-kv-label">${isRefund ? 'Mã đơn' : 'Phí cổng (0.5%)'}</div><div class="visual-kv-val">${isRefund ? escapeHtml(parsedJson.orderRef || '—') : `${Number(parsedJson.feeVnd || 0).toLocaleString('vi-VN')} đ`}</div></div>
         </div>
       `;
       card.classList.remove('hidden');
@@ -1888,6 +1963,11 @@ ${fields}
     if (svc.id === 'shipping-service') {
       if (document.getElementById('param-ship-mode')?.value === 'track') {
         return '/services/shipping/v1/track';
+      }
+    }
+    if (svc.id === 'payment-service') {
+      if (document.getElementById('param-pay-mode')?.value === 'refund') {
+        return '/services/payment/v1/refund';
       }
     }
     return svc.endpoint;
@@ -2227,9 +2307,9 @@ ${fields}
         const actionBtn = isRefunded
           ? '<span class="muted">Đã hoàn tiền &amp; kho</span>'
           : `<button type="button" class="btn btn-xs btn-outline" data-refund-order="${escapeHtml(o.orderId)}">↺ Hoàn tiền &amp; Hoàn kho</button>`;
-        const invBtn = `<button type="button" class="btn btn-xs btn-outline" data-order-invoice="${escapeHtml(o.orderId)}">🧾 Hóa đơn</button>`;
+        const invBtn = `<button type="button" class="btn btn-xs btn-outline" data-order-invoice="${escapeHtml(o.orderId)}">Hóa đơn</button>`;
         const shipBtn = o.trackingCode
-          ? `<button type="button" class="btn btn-xs btn-outline" data-track-ship="${escapeHtml(o.trackingCode)}">🚚 Vận đơn</button>`
+          ? `<button type="button" class="btn btn-xs btn-outline" data-track-ship="${escapeHtml(o.trackingCode)}">Vận đơn</button>`
           : '';
         return `<div class="order-row-card">
           <div>
@@ -2637,6 +2717,16 @@ ${fields}
   document.getElementById('btn-reset-all').addEventListener('click', async () => {
     state.token = null;
     state.tokenUser = null;
+    state.providerFilter = 'ALL';
+    state.regFilter = 'ALL';
+    state.logFilter = 'ALL';
+    state.auditFilter = 'ALL';
+    state.receiptsTypeFilter = 'ALL';
+    document.querySelectorAll('#provider-filter-bar [data-prov-filter]').forEach((p) => p.classList.toggle('active', p.dataset.provFilter === 'ALL'));
+    document.querySelectorAll('#registry-filter-bar [data-reg-filter]').forEach((p) => p.classList.toggle('active', p.dataset.regFilter === 'ALL'));
+    document.querySelectorAll('#trace-filter-bar .filter-pill').forEach((p) => p.classList.toggle('active', p.dataset.filter === 'ALL'));
+    document.querySelectorAll('#audit-filter-bar [data-audit-filter]').forEach((p) => p.classList.toggle('active', p.dataset.auditFilter === 'ALL'));
+    document.querySelectorAll('#receipts-type-filter [data-rec-filter]').forEach((p) => p.classList.toggle('active', p.dataset.recFilter === 'ALL'));
     await apiJson('/api/provider/reset', { method: 'POST' });
     document.getElementById('consumer-format').value = 'json';
     document.getElementById('inspector-visual-card').classList.add('hidden');
@@ -2650,37 +2740,237 @@ ${fields}
   // =========================================================================
   // 8. ROLE AUTH PORTAL, SESSION & ROLE-SPECIFIC WORKSPACE ROUTING
   // =========================================================================
-  function showAuthError(msg) {
-    const box = document.getElementById('auth-error-box');
-    if (!msg) {
-      box.classList.add('hidden');
-      box.textContent = '';
-      return;
-    }
-    box.textContent = msg;
-    box.classList.remove('hidden');
+  const DEMO_USERNAMES = new Set(['provider', 'registry', 'consumer', 'tester']);
+  let usernameCheckTimer = null;
+  let regUsernameManuallyEdited = false;
+
+  function toAsciiSlug(str) {
+    return String(str || '')
+      .replace(/[đĐ]/g, 'd')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 24);
   }
 
-  function selectAuthRole(role) {
+  function triggerUsernameAvailabilityCheck(val) {
+    const hint = document.getElementById('reg-username-hint');
+    if (!hint) return;
+    clearTimeout(usernameCheckTimer);
+
+    if (!val) {
+      hint.textContent = 'Tối thiểu 3 ký tự';
+      hint.className = 'field-hint';
+      return;
+    }
+    if (val.length < 3 || !/^[a-z0-9_.-]+$/.test(val)) {
+      hint.textContent = 'Chỉ dùng a-z, 0-9, ., _, - (≥3)';
+      hint.className = 'field-hint err';
+      return;
+    }
+    hint.textContent = 'Đang kiểm tra...';
+    hint.className = 'field-hint';
+    usernameCheckTimer = setTimeout(async () => {
+      const res = await apiJson(`/api/auth/check-username?username=${encodeURIComponent(val)}`);
+      if (!res.ok || document.getElementById('reg-username')?.value.trim().toLowerCase() !== val) return;
+      if (res.data?.available) {
+        hint.textContent = '✓ Khả dụng';
+        hint.className = 'field-hint ok';
+      } else {
+        hint.textContent = '✕ Đã tồn tại';
+        hint.className = 'field-hint err';
+      }
+    }, 240);
+  }
+
+  function showAuthError(msg, suggestedRole = null) {
+    const box = document.getElementById('auth-error-box');
+    if (!box) return;
+    if (!msg) {
+      box.classList.add('hidden');
+      box.innerHTML = '';
+      return;
+    }
+    const roleCfg = suggestedRole && ROLE_CONFIG[suggestedRole] ? ROLE_CONFIG[suggestedRole] : null;
+    box.innerHTML = `<div>${escapeHtml(msg)}</div>${
+      roleCfg
+        ? `<button type="button" class="auth-error-fix-btn" id="btn-auth-fix-role">⇄ Chuyển sang vai trò ${escapeHtml(roleCfg.name)} &amp; Đăng nhập</button>`
+        : ''
+    }`;
+    box.classList.remove('hidden');
+    box.style.animation = 'none';
+    void box.offsetWidth;
+    box.style.animation = '';
+
+    document.getElementById('btn-auth-fix-role')?.addEventListener('click', () => {
+      if (!suggestedRole) return;
+      selectAuthRole(suggestedRole, true);
+      document.getElementById('form-studio-login')?.requestSubmit();
+    });
+  }
+
+  function bindPasswordToggle(btnId, inputId) {
+    const btn = document.getElementById(btnId);
+    const inp = document.getElementById(inputId);
+    if (!btn || !inp) return;
+    btn.innerHTML = SVG_EYE;
+    btn.addEventListener('click', () => {
+      const nextShow = inp.type === 'password';
+      inp.type = nextShow ? 'text' : 'password';
+      btn.innerHTML = nextShow ? SVG_EYE_OFF : SVG_EYE;
+      btn.setAttribute('aria-pressed', String(nextShow));
+      inp.focus();
+    });
+  }
+
+  function resetPasswordVisibility() {
+    [
+      ['btn-toggle-login-pass', 'login-password'],
+      ['btn-toggle-reg-pass', 'reg-password'],
+      ['btn-toggle-reg-confirm', 'reg-confirm']
+    ].forEach(([btnId, inpId]) => {
+      const btn = document.getElementById(btnId);
+      const inp = document.getElementById(inpId);
+      if (inp) inp.type = 'password';
+      if (btn) {
+        btn.innerHTML = SVG_EYE;
+        btn.setAttribute('aria-pressed', 'false');
+      }
+    });
+  }
+
+  bindPasswordToggle('btn-toggle-login-pass', 'login-password');
+  bindPasswordToggle('btn-toggle-reg-pass', 'reg-password');
+  bindPasswordToggle('btn-toggle-reg-confirm', 'reg-confirm');
+
+  function updateRegisterPasswordFeedback() {
+    const pw = document.getElementById('reg-password')?.value || '';
+    const confirm = document.getElementById('reg-confirm')?.value || '';
+    const fill = document.getElementById('reg-strength-fill');
+    const lbl = document.getElementById('reg-strength-label');
+    const matchHint = document.getElementById('reg-match-hint');
+
+    if (fill && lbl) {
+      if (!pw) {
+        fill.style.width = '0%';
+        lbl.textContent = 'Chưa nhập';
+        lbl.className = 'field-hint';
+      } else if (pw.length < 4 || pw.trim().length === 0) {
+        fill.style.width = '24%';
+        fill.style.backgroundColor = 'var(--red)';
+        lbl.textContent = 'Quá ngắn (< 4 ký tự)';
+        lbl.className = 'field-hint err';
+      } else {
+        let score = 1;
+        if (pw.length >= 6) score++;
+        if (/[A-Z]/.test(pw) || /[0-9]/.test(pw)) score++;
+        if (/[^A-Za-z0-9]/.test(pw) || pw.length >= 10) score++;
+        const tiers = [
+          { w: '35%', c: 'var(--red)', t: 'Yếu', cls: 'err' },
+          { w: '58%', c: 'var(--amber)', t: 'Trung bình', cls: 'warn' },
+          { w: '82%', c: 'var(--secondary)', t: 'Mạnh', cls: 'ok' },
+          { w: '100%', c: 'var(--green)', t: 'Rất mạnh', cls: 'ok' }
+        ];
+        const tier = tiers[Math.min(score - 1, tiers.length - 1)];
+        fill.style.width = tier.w;
+        fill.style.backgroundColor = tier.c;
+        lbl.textContent = tier.t;
+        lbl.className = `field-hint ${tier.cls}`;
+      }
+    }
+
+    if (matchHint) {
+      if (!confirm) {
+        matchHint.textContent = 'Nhập lại khớp';
+        matchHint.className = 'field-hint';
+      } else if (pw === confirm) {
+        matchHint.textContent = '✓ Khớp mật khẩu';
+        matchHint.className = 'field-hint ok';
+      } else {
+        matchHint.textContent = '✕ Chưa khớp';
+        matchHint.className = 'field-hint err';
+      }
+    }
+  }
+
+  document.getElementById('reg-password')?.addEventListener('input', updateRegisterPasswordFeedback);
+  document.getElementById('reg-confirm')?.addEventListener('input', updateRegisterPasswordFeedback);
+
+  document.getElementById('reg-fullname')?.addEventListener('input', (e) => {
+    if (regUsernameManuallyEdited) return;
+    const uEl = document.getElementById('reg-username');
+    if (!uEl) return;
+    const slug = toAsciiSlug(e.target.value);
+    uEl.value = slug;
+    triggerUsernameAvailabilityCheck(slug);
+  });
+
+  document.getElementById('reg-username')?.addEventListener('input', (e) => {
+    const raw = e.target.value;
+    regUsernameManuallyEdited = raw.trim().length > 0;
+    triggerUsernameAvailabilityCheck(raw.trim().toLowerCase());
+  });
+
+  document.querySelectorAll('#reg-org-presets [data-org-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const orgInp = document.getElementById('reg-org');
+      if (orgInp) {
+        orgInp.value = btn.dataset.orgPreset;
+        orgInp.focus();
+      }
+    });
+  });
+
+  function selectAuthRole(role, preserveCreds = false) {
     state.selectedAuthRole = role;
     const cfg = ROLE_CONFIG[role] || ROLE_CONFIG.PROVIDER;
+    const portal = document.getElementById('auth-portal');
+    if (portal) portal.dataset.authAccent = role;
+
     document.querySelectorAll('#auth-role-cards .role-card').forEach((card) => {
       card.classList.toggle('active', card.dataset.authRole === role);
     });
     document.getElementById('auth-role-label').textContent = `${cfg.name} (${cfg.code})`;
     document.getElementById('reg-role-preview-name').textContent = `${cfg.name} (${cfg.code})`;
     document.getElementById('btn-login-submit').textContent = `Đăng nhập vào màn hình ${cfg.name}`;
-    document.getElementById('login-username').value = cfg.demoUsername;
-    document.getElementById('login-password').value = '123456';
+
+    const hintEl = document.getElementById('auth-role-tabs-hint');
+    if (hintEl && cfg.actions) {
+      hintEl.textContent = `3 màn hình riêng: ${cfg.actions.map((a) => a.label).join(' · ')}`;
+    }
+
+    const userInp = document.getElementById('login-username');
+    const passInp = document.getElementById('login-password');
+    const curUser = (userInp?.value || '').trim().toLowerCase();
+    if (!preserveCreds && (!curUser || DEMO_USERNAMES.has(curUser))) {
+      if (userInp) userInp.value = cfg.demoUsername;
+      if (passInp) passInp.value = '123456';
+    }
     showAuthError(null);
   }
 
   function setAuthMode(mode) {
     state.authMode = mode;
-    document.getElementById('btn-mode-login').classList.toggle('active', mode === 'login');
-    document.getElementById('btn-mode-register').classList.toggle('active', mode === 'register');
+    const btnLogin = document.getElementById('btn-mode-login');
+    const btnReg = document.getElementById('btn-mode-register');
+    btnLogin.classList.toggle('active', mode === 'login');
+    btnReg.classList.toggle('active', mode === 'register');
+    btnLogin.setAttribute('aria-selected', String(mode === 'login'));
+    btnReg.setAttribute('aria-selected', String(mode === 'register'));
+
     document.getElementById('form-studio-login').classList.toggle('hidden', mode !== 'login');
     document.getElementById('form-studio-register').classList.toggle('hidden', mode !== 'register');
+
+    const headEl = document.getElementById('auth-card-heading');
+    const subEl = document.getElementById('auth-card-subtitle');
+    if (headEl) headEl.textContent = mode === 'login' ? 'Chào mừng trở lại' : 'Tạo tài khoản mới';
+    if (subEl) {
+      subEl.textContent = mode === 'login'
+        ? 'Đăng nhập vào không gian làm việc theo vai trò đã chọn'
+        : 'Tài khoản lưu trực tiếp vào MySQL soa_service_hub';
+    }
     showAuthError(null);
   }
 
@@ -2790,6 +3080,7 @@ ${fields}
     state.currentUser = user;
     state.studioToken = token;
     localStorage.setItem('soa_studio_token', token);
+    if (user?.role) localStorage.setItem('soa_last_role', user.role);
 
     document.getElementById('auth-portal').classList.add('hidden');
     document.getElementById('studio-shell').classList.remove('hidden');
@@ -2801,7 +3092,11 @@ ${fields}
   function exitToAuthPortal(toastMsg = null) {
     state.currentUser = null;
     state.studioToken = null;
+    state.token = null;
+    state.tokenUser = null;
     localStorage.removeItem('soa_studio_token');
+    updateTokenUI();
+    resetPasswordVisibility();
     document.getElementById('studio-shell').classList.add('hidden');
     document.getElementById('auth-portal').classList.remove('hidden');
     if (toastMsg) showToast(toastMsg, 'info');
@@ -2813,28 +3108,40 @@ ${fields}
     const username = document.getElementById('login-username').value.trim();
     const password = document.getElementById('login-password').value;
     const strictRole = document.getElementById('chk-strict-role').checked;
+    const submitBtn = document.getElementById('btn-login-submit');
+    const prevBtnText = submitBtn.textContent;
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Đang xác thực...';
 
-    const res = await apiJson('/api/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        username,
-        password,
-        expectedRole: strictRole ? state.selectedAuthRole : ''
-      })
-    });
+    try {
+      const res = await apiJson('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username,
+          password,
+          expectedRole: strictRole ? state.selectedAuthRole : ''
+        })
+      });
 
-    if (res.networkError) {
-      showAuthError('Không kết nối được tới Spring Boot Backend (port 8080). Hãy kiểm tra backend đang chạy.');
-      return;
+      if (res.networkError) {
+        showAuthError('Không kết nối được tới Spring Boot Backend (port 8080). Hãy kiểm tra backend đang chạy.');
+        return;
+      }
+      if (!res.ok) {
+        const errMsg = res.data?.error || 'Đăng nhập thất bại.';
+        const roleMatch = errMsg.match(/thuộc vai trò (PROVIDER|REGISTRY|CONSUMER|GOVERNANCE)/i);
+        showAuthError(errMsg, roleMatch ? roleMatch[1].toUpperCase() : null);
+        return;
+      }
+
+      await enterStudio(res.data.user, res.data.token);
+      showToast(`Chào mừng ${res.data.user.fullName} (${res.data.user.role})!`, 'success');
+    } finally {
+      submitBtn.disabled = false;
+      const cfg = ROLE_CONFIG[state.selectedAuthRole] || ROLE_CONFIG.PROVIDER;
+      submitBtn.textContent = `Đăng nhập vào màn hình ${cfg.name}` || prevBtnText;
     }
-    if (!res.ok) {
-      showAuthError(res.data?.error || 'Đăng nhập thất bại.');
-      return;
-    }
-
-    await enterStudio(res.data.user, res.data.token);
-    showToast(`Chào mừng ${res.data.user.fullName} (${res.data.user.role})!`, 'success');
   });
 
   document.querySelectorAll('[data-demo-login]').forEach((btn) => {
@@ -2842,21 +3149,26 @@ ${fields}
       const role = btn.dataset.demoLogin;
       selectAuthRole(role);
       const cfg = ROLE_CONFIG[role];
-      const res = await apiJson('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: cfg.demoUsername, password: '123456', expectedRole: role })
-      });
-      if (res.networkError) {
-        showAuthError('Spring Boot Backend (port 8080) chưa chạy.');
-        return;
+      btn.disabled = true;
+      try {
+        const res = await apiJson('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: cfg.demoUsername, password: '123456', expectedRole: role })
+        });
+        if (res.networkError) {
+          showAuthError('Spring Boot Backend (port 8080) chưa chạy.');
+          return;
+        }
+        if (!res.ok) {
+          showAuthError(res.data?.error || 'Không thể đăng nhập mẫu.');
+          return;
+        }
+        await enterStudio(res.data.user, res.data.token);
+        showToast(`Đã đăng nhập nhanh vai trò ${cfg.name}!`, 'success');
+      } finally {
+        btn.disabled = false;
       }
-      if (!res.ok) {
-        showAuthError(res.data?.error || 'Không thể đăng nhập mẫu.');
-        return;
-      }
-      await enterStudio(res.data.user, res.data.token);
-      showToast(`Đã đăng nhập nhanh vai trò ${cfg.name}!`, 'success');
     });
   });
 
@@ -2864,40 +3176,68 @@ ${fields}
     e.preventDefault();
     showAuthError(null);
     const fullName = document.getElementById('reg-fullname').value.trim();
-    const username = document.getElementById('reg-username').value.trim();
+    const username = document.getElementById('reg-username').value.trim().toLowerCase();
     const organization = document.getElementById('reg-org').value.trim();
     const password = document.getElementById('reg-password').value;
     const confirm = document.getElementById('reg-confirm').value;
 
+    if (fullName.length < 2) {
+      showAuthError('Vui lòng nhập họ và tên hợp lệ (tối thiểu 2 ký tự).');
+      return;
+    }
+    if (username.length < 3 || !/^[a-z0-9_.-]+$/.test(username)) {
+      showAuthError('Tên đăng nhập phải từ 3 ký tự (chữ thường, số, ., _, -).');
+      return;
+    }
+    if (!password || password.trim().length === 0 || password.length < 4) {
+      showAuthError('Mật khẩu phải có ít nhất 4 ký tự và không chỉ gồm khoảng trắng.');
+      return;
+    }
     if (password !== confirm) {
       showAuthError('Mật khẩu xác nhận không khớp!');
       return;
     }
 
-    const res = await apiJson('/api/auth/register', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        fullName,
-        username,
-        organization,
-        password,
-        role: state.selectedAuthRole
-      })
-    });
+    const submitBtn = document.getElementById('btn-register-submit');
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Đang tạo tài khoản MySQL...';
 
-    if (res.networkError) {
-      showAuthError('Không kết nối được tới Spring Boot Backend (port 8080).');
-      return;
-    }
-    if (!res.ok) {
-      showAuthError(res.data?.error || 'Đăng ký thất bại.');
-      return;
-    }
+    try {
+      const res = await apiJson('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fullName,
+          username,
+          organization,
+          password,
+          role: state.selectedAuthRole
+        })
+      });
 
-    e.target.reset();
-    await enterStudio(res.data.user, res.data.token);
-    showToast(`Đăng ký thành công! Đang mở màn hình ${res.data.user.role}.`, 'success');
+      if (res.networkError) {
+        showAuthError('Không kết nối được tới Spring Boot Backend (port 8080).');
+        return;
+      }
+      if (!res.ok) {
+        showAuthError(res.data?.error || 'Đăng ký thất bại.');
+        return;
+      }
+
+      e.target.reset();
+      regUsernameManuallyEdited = false;
+      updateRegisterPasswordFeedback();
+      const hint = document.getElementById('reg-username-hint');
+      if (hint) {
+        hint.textContent = 'Tối thiểu 3 ký tự';
+        hint.className = 'field-hint';
+      }
+      await enterStudio(res.data.user, res.data.token);
+      showToast(`Đăng ký thành công! Đang mở màn hình ${res.data.user.role}.`, 'success');
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = '+ Đăng ký & Mở màn hình làm việc';
+    }
   });
 
   document.getElementById('btn-logout').addEventListener('click', async () => {
@@ -3004,8 +3344,8 @@ ${fields}
                 <td>${dbStatusBadge(s.status)}</td>
                 <td>
                   <div class="btn-group">
-                    <button type="button" class="btn btn-xs btn-primary" data-db-lookup-student="${escapeHtml(s.studentId)}">⚡ Tra cứu</button>
-                    <button type="button" class="btn btn-xs btn-outline" data-db-edit-student="${escapeHtml(s.studentId)}">✏ Sửa</button>
+                    <button type="button" class="btn btn-xs btn-primary" data-db-lookup-student="${escapeHtml(s.studentId)}">Tra cứu</button>
+                    <button type="button" class="btn btn-xs btn-outline" data-db-edit-student="${escapeHtml(s.studentId)}">Sửa</button>
                     <button type="button" class="btn btn-xs btn-outline" data-db-del-student="${escapeHtml(s.studentId)}">Xóa</button>
                   </div>
                 </td>
@@ -3031,8 +3371,8 @@ ${fields}
                 <td><strong>${formatCurrencyVnd(p.priceVnd)}</strong></td>
                 <td>
                   <div class="btn-group">
-                    <button type="button" class="btn btn-xs btn-accent" data-db-order-product="${escapeHtml(p.productId)}">🛒 Đặt thử</button>
-                    <button type="button" class="btn btn-xs btn-outline" data-db-edit-product="${escapeHtml(p.productId)}">✏ Sửa</button>
+                    <button type="button" class="btn btn-xs btn-accent" data-db-order-product="${escapeHtml(p.productId)}">Đặt thử</button>
+                    <button type="button" class="btn btn-xs btn-outline" data-db-edit-product="${escapeHtml(p.productId)}">Sửa</button>
                     <button type="button" class="btn btn-xs btn-outline" data-db-del-product="${escapeHtml(p.productId)}">Xóa</button>
                   </div>
                 </td>
@@ -3059,7 +3399,12 @@ ${fields}
                 <td class="muted">${formatCurrencyVnd(p.feeVnd)}</td>
                 <td>${dbStatusBadge(p.status)}</td>
                 <td class="muted">${escapeHtml(p.paidAt)}</td>
-                <td><button type="button" class="btn btn-xs btn-outline" data-db-inspect-type="payments" data-db-inspect-idx="${idx}">📄 Xem</button></td>
+                <td>
+                  <div class="btn-group">
+                    ${String(p.status || '').toUpperCase() !== 'REFUNDED' ? `<button type="button" class="btn btn-xs btn-outline" data-db-refund-tx="${escapeHtml(p.transactionId)}">↺ Hoàn tiền</button>` : ''}
+                    <button type="button" class="btn btn-xs btn-outline" data-db-inspect-type="payments" data-db-inspect-idx="${idx}">Xem</button>
+                  </div>
+                </td>
               </tr>`).join('')}
           </tbody>
         </table>`;
@@ -3086,7 +3431,7 @@ ${fields}
                 <td>
                   ${s.status === 'DELIVERED'
                     ? '<span class="muted">Hoàn tất</span>'
-                    : `<button type="button" class="btn btn-xs btn-secondary" data-advance-ship="${escapeHtml(s.trackingCode)}">🚚 Cập nhật</button>`}
+                    : `<button type="button" class="btn btn-xs btn-secondary" data-advance-ship="${escapeHtml(s.trackingCode)}">Cập nhật</button>`}
                 </td>
               </tr>`;
             }).join('')}
@@ -3111,7 +3456,7 @@ ${fields}
                 <td>${escapeHtml(n.title)}</td>
                 <td>${dbStatusBadge(n.status)}</td>
                 <td class="muted">${escapeHtml(n.deliveredAt)}</td>
-                <td><button type="button" class="btn btn-xs btn-outline" data-db-inspect-type="notifications" data-db-inspect-idx="${idx}">📄 Xem</button></td>
+                <td><button type="button" class="btn btn-xs btn-outline" data-db-inspect-type="notifications" data-db-inspect-idx="${idx}">Xem</button></td>
               </tr>`).join('')}
           </tbody>
         </table>`;
@@ -3136,8 +3481,8 @@ ${fields}
                 <td>${dbStatusBadge(o.status)}</td>
                 <td>
                   <div class="btn-group">
-                    <button type="button" class="btn btn-xs btn-outline" data-db-inspect-type="orders" data-db-inspect-idx="${idx}">📄 Xem</button>
-                    ${o.trackingCode ? `<button type="button" class="btn btn-xs btn-secondary" data-db-jump-ship="${escapeHtml(o.trackingCode)}">🚚 Vận đơn</button>` : ''}
+                    <button type="button" class="btn btn-xs btn-outline" data-db-inspect-type="orders" data-db-inspect-idx="${idx}">Xem</button>
+                    ${o.trackingCode ? `<button type="button" class="btn btn-xs btn-secondary" data-db-jump-ship="${escapeHtml(o.trackingCode)}">Vận đơn</button>` : ''}
                     ${o.status === 'COMPLETED' ? `<button type="button" class="btn btn-xs btn-outline" data-db-refund-order="${escapeHtml(o.orderId)}">↺ Hoàn tiền</button>` : ''}
                   </div>
                 </td>
@@ -3147,22 +3492,37 @@ ${fields}
     }
 
     if (tableKey === 'users') {
+      const PROTECTED_USERS = new Set(['provider', 'registry', 'consumer', 'tester', 'admin', 'student']);
       const rows = filterDbRows(db.users || [], state.dbSearch);
       if (!rows.length) return '<p class="muted">Chưa có tài khoản người dùng nào.</p>';
       return `
         <table class="data-table">
           <thead>
-            <tr><th>Username</th><th>Họ tên</th><th>Vai trò</th><th>Tổ chức</th><th>Ngày tạo</th></tr>
+            <tr><th>Username</th><th>Họ tên</th><th>Vai trò</th><th>Tổ chức</th><th>Ngày tạo</th><th>Quản lý</th></tr>
           </thead>
           <tbody>
-            ${rows.map((u) => `
-              <tr>
+            ${rows.map((u) => {
+              const isCore = PROTECTED_USERS.has(String(u.username || '').toLowerCase());
+              const roleSelect = isCore
+                ? '<span class="muted">Tài khoản hệ thống</span>'
+                : `<div class="btn-group">
+                    <select class="input-sm" data-db-user-role="${escapeHtml(u.username)}">
+                      <option value="PROVIDER" ${u.role === 'PROVIDER' ? 'selected' : ''}>PROVIDER</option>
+                      <option value="REGISTRY" ${u.role === 'REGISTRY' ? 'selected' : ''}>REGISTRY</option>
+                      <option value="CONSUMER" ${u.role === 'CONSUMER' ? 'selected' : ''}>CONSUMER</option>
+                      <option value="GOVERNANCE" ${u.role === 'GOVERNANCE' ? 'selected' : ''}>GOVERNANCE</option>
+                    </select>
+                    <button type="button" class="btn btn-xs btn-outline" data-db-del-user="${escapeHtml(u.username)}">Xóa</button>
+                  </div>`;
+              return `<tr>
                 <td><code>${escapeHtml(u.username)}</code></td>
                 <td><strong>${escapeHtml(u.fullName)}</strong></td>
                 <td><span class="badge badge-blue">${escapeHtml(u.role)}</span></td>
                 <td>${escapeHtml(u.organization || '—')}</td>
                 <td class="muted">${escapeHtml(u.createdAt)}</td>
-              </tr>`).join('')}
+                <td>${roleSelect}</td>
+              </tr>`;
+            }).join('')}
           </tbody>
         </table>`;
     }
@@ -3337,12 +3697,58 @@ ${fields}
       });
     });
 
+    tableWrap.querySelectorAll('[data-db-refund-tx]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const res = await apiJson(`/api/data/payments/${encodeURIComponent(btn.dataset.dbRefundTx)}/refund`, {
+          method: 'POST'
+        });
+        if (!res.ok) {
+          showToast(res.data?.error || 'Hoàn tiền giao dịch thất bại.', 'error');
+          return;
+        }
+        await refreshAll();
+        showToast(`Đã hoàn tiền giao dịch ${btn.dataset.dbRefundTx}!`, 'success');
+      });
+    });
+
     tableWrap.querySelectorAll('[data-db-inspect-type]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const type = btn.dataset.dbInspectType;
         const filtered = filterDbRows(state.dbSummary?.[type] || [], state.dbSearch);
         const rec = filtered[Number(btn.dataset.dbInspectIdx)];
         if (rec) openRecordDetailModal(`Chi tiết bản ghi (${type})`, rec);
+      });
+    });
+
+    tableWrap.querySelectorAll('[data-db-user-role]').forEach((sel) => {
+      sel.addEventListener('change', async () => {
+        const uname = sel.dataset.dbUserRole;
+        const nextRole = sel.value;
+        const res = await apiJson(`/api/data/users/${encodeURIComponent(uname)}/role`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ role: nextRole })
+        });
+        if (!res.ok) {
+          showToast(res.data?.error || 'Không thể đổi vai trò.', 'error');
+          await refreshAll();
+          return;
+        }
+        await refreshAll();
+        showToast(`Đã đổi vai trò @${uname} -> ${nextRole}!`, 'success');
+      });
+    });
+
+    tableWrap.querySelectorAll('[data-db-del-user]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const uname = btn.dataset.dbDelUser;
+        const res = await apiJson(`/api/data/users/${encodeURIComponent(uname)}`, { method: 'DELETE' });
+        if (!res.ok) {
+          showToast(res.data?.error || 'Không thể xóa tài khoản.', 'error');
+          return;
+        }
+        await refreshAll();
+        showToast(`Đã xóa tài khoản @${uname} khỏi MySQL!`, 'success');
       });
     });
   }
@@ -3504,7 +3910,9 @@ ${fields}
     const totalHits = Object.values(state.serviceStats).reduce((a, b) => a + Number(b || 0), 0);
     const payments = state.dbSummary?.payments || [];
     const shipments = state.dbSummary?.shipments || [];
-    const totalPayRevenue = payments.reduce((sum, p) => sum + (Number(p.amountVnd) || 0), 0);
+    const totalPayRevenue = payments
+      .filter((p) => ['PAID', 'SUCCESS'].includes(String(p.status || '').toUpperCase()))
+      .reduce((sum, p) => sum + (Number(p.amountVnd) || 0), 0);
     const totalShipRevenue = shipments.reduce((sum, s) => sum + (Number(s.shippingFeeVnd) || 0), 0);
 
     kpiEl.innerHTML = `
@@ -3535,6 +3943,23 @@ ${fields}
       <div class="scenario-item"><div><strong>Weather Self-Healing</strong><p>Node-1: ${cfg.weatherPrimaryUp ? 'ON' : 'OFF'} · Node-2: ${cfg.weatherBackupUp ? 'ON' : 'OFF'}</p></div><span class="badge ${cfg.weatherSelfHealing ? 'badge-green' : 'badge-amber'}">${cfg.weatherSelfHealing ? 'Bật' : 'Tắt'}</span></div>
       <div class="scenario-item"><div><strong>Bảo mật Token &amp; Saga</strong><p>Token hoạt động: ${state.activeTokensCount} · Hoàn kho Saga: ${cfg.orderEnableCompensation ? 'Bật' : 'Tắt'}</p></div><span class="badge ${cfg.authEnforced ? 'badge-green' : 'badge-red'}">${cfg.authEnforced ? 'Auth ON' : 'Auth OFF'}</span></div>
     `;
+
+    const analyticsEl = document.getElementById('provider-analytics-grid');
+    const analyticsBadge = document.getElementById('provider-analytics-badge');
+    const a = state.analytics;
+    if (analyticsEl && a) {
+      const restCnt = a.protocolBreakdown?.['REST/JSON'] || 0;
+      const soapCnt = a.protocolBreakdown?.['SOAP/XML'] || 0;
+      if (analyticsBadge) {
+        analyticsBadge.textContent = `${a.totalRequests || 0} bản ghi · SLA breach: ${a.slaBreachCount || 0}`;
+      }
+      analyticsEl.innerHTML = `
+        <div class="metric-item"><span class="muted">Độ trễ trung bình</span><strong>${a.avgLatencyMs || 0} ms</strong></div>
+        <div class="metric-item"><span class="muted">Tỉ lệ lỗi (HTTP ≥ 400)</span><strong>${a.errorRatePct ?? 0}% (${a.errorCount || 0} lỗi)</strong></div>
+        <div class="metric-item"><span class="muted">Giao thức REST / SOAP</span><strong>${restCnt} REST · ${soapCnt} SOAP</strong></div>
+        <div class="metric-item"><span class="muted">Đã hoàn tiền / Vận đơn mở</span><strong>${formatCurrencyVnd(a.refundedAmountVnd || 0)} · ${a.activeShipments || 0} đơn</strong></div>
+      `;
+    }
   }
 
   function renderRegistryContractsPicker() {
@@ -3604,10 +4029,13 @@ ${fields}
     if (!kpiEl || !payEl || !shipEl) return;
 
     const q = state.receiptsSearch.trim().toLowerCase();
-    const payments = filterDbRows(state.dbSummary?.payments || [], q);
-    const shipments = filterDbRows(state.dbSummary?.shipments || [], q);
-    const notifications = filterDbRows(state.dbSummary?.notifications || [], q);
-    const totalPaid = (state.dbSummary?.payments || []).reduce((sum, p) => sum + (Number(p.amountVnd) || 0), 0);
+    const tFilter = state.receiptsTypeFilter || 'ALL';
+    const payments = tFilter === 'SHIPMENTS' || tFilter === 'NOTIFICATIONS' ? [] : filterDbRows(state.dbSummary?.payments || [], q);
+    const shipments = tFilter === 'PAYMENTS' || tFilter === 'NOTIFICATIONS' ? [] : filterDbRows(state.dbSummary?.shipments || [], q);
+    const notifications = tFilter === 'PAYMENTS' || tFilter === 'SHIPMENTS' ? [] : filterDbRows(state.dbSummary?.notifications || [], q);
+    const totalPaid = (state.dbSummary?.payments || [])
+      .filter((p) => ['PAID', 'SUCCESS'].includes(String(p.status || '').toUpperCase()))
+      .reduce((sum, p) => sum + (Number(p.amountVnd) || 0), 0);
 
     kpiEl.innerHTML = `
       <div class="metric-item"><span class="muted">Đơn hàng đã đặt</span><strong>${state.orders.length}</strong></div>
@@ -3622,6 +4050,9 @@ ${fields}
             <div><code>${escapeHtml(p.transactionId)}</code> · <span class="badge badge-blue">${escapeHtml(p.method)}</span> ${dbStatusBadge(p.status)}</div>
             <div class="order-row-meta">Số tiền: <strong>${formatCurrencyVnd(p.amountVnd)}</strong> · Mã đơn: ${escapeHtml(p.orderRef || '—')} · ${escapeHtml(p.paidAt)}</div>
           </div>
+          ${String(p.status || '').toUpperCase() !== 'REFUNDED'
+            ? `<button type="button" class="btn btn-xs btn-outline" data-receipt-refund-tx="${escapeHtml(p.transactionId)}">↺ Hoàn tiền</button>`
+            : ''}
         </div>`).join('')
       : '<div class="muted">Chưa có giao dịch thanh toán nào khớp bộ lọc.</div>';
 
@@ -3637,7 +4068,7 @@ ${fields}
               <div><strong>Vận đơn ${escapeHtml(s.trackingCode)}</strong> · <span class="badge badge-purple">${escapeHtml(s.carrier)}</span> ${dbStatusBadge(s.status)}</div>
               <div class="order-row-meta">Giao tới ${escapeHtml(s.destinationCity)} · ${s.weightKg}kg · Cước ${formatCurrencyVnd(s.shippingFeeVnd)}</div>
             </div>
-            <button type="button" class="btn btn-xs btn-secondary" data-track-live="${escapeHtml(s.trackingCode)}">🔍 Kiểm tra Live</button>
+            <button type="button" class="btn btn-xs btn-secondary" data-track-live="${escapeHtml(s.trackingCode)}">Kiểm tra Live</button>
           </div>
           <div class="ship-stepper">
             <div class="ship-step ${s1}">1. Chờ lấy hàng</div>
@@ -3657,6 +4088,25 @@ ${fields}
 
     payEl.querySelectorAll('[data-receipt-pay-idx]').forEach((el) => {
       el.addEventListener('click', () => openRecordDetailModal('Biên lai Thanh toán', payments[Number(el.dataset.receiptPayIdx)]));
+    });
+    payEl.querySelectorAll('[data-receipt-refund-tx]').forEach((btn) => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const txId = btn.dataset.receiptRefundTx;
+        const headers = { 'Content-Type': 'application/json', 'X-Consumer-Channel': 'Consumer Receipts' };
+        if (state.token) headers['Authorization'] = `Bearer ${state.token}`;
+        const res = await apiJson('/services/payment/v1/refund', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ transactionId: txId })
+        });
+        if (res.ok && res.data) {
+          await refreshAll();
+          showToast(`Đã hoàn tiền ${txId}!`, 'success');
+        } else {
+          showToast(res.data?.error || 'Không thể hoàn tiền giao dịch.', 'error');
+        }
+      });
     });
     shipEl.querySelectorAll('[data-track-live]').forEach((btn) => {
       btn.addEventListener('click', async (e) => {
@@ -3706,7 +4156,7 @@ ${fields}
         </div>
         <div class="btn-group">
           ${statusBadge(s.status)}
-          ${s.status !== 'UP' ? `<button type="button" class="btn btn-xs btn-secondary" data-ops-heal="${escapeHtml(s.id)}">🩹 Phục hồi UP</button>` : ''}
+          ${s.status !== 'UP' ? `<button type="button" class="btn btn-xs btn-secondary" data-ops-heal="${escapeHtml(s.id)}">Phục hồi UP</button>` : ''}
         </div>
       </div>
     `).join('');
@@ -3864,7 +4314,7 @@ ${fields}
     document.getElementById('inspector-visual-card').classList.add('hidden');
     document.getElementById('multichannel-results').classList.add('hidden');
     document.getElementById('protocol-compare-card').classList.add('hidden');
-    document.getElementById('inspector-response').textContent = 'Đã làm sạch Inspector. Nhấn "⚡ Execute Service" để gọi lại.';
+    document.getElementById('inspector-response').textContent = 'Đã làm sạch Inspector. Nhấn "Gọi dịch vụ" để gọi lại.';
     document.getElementById('inspector-resp-headers').textContent = '';
     document.getElementById('inspector-resp-contract').innerHTML = '';
     updateLiveRequestPreview(true);
@@ -3875,14 +4325,29 @@ ${fields}
     const svc = state.boundService;
     if (!svc) return;
     if (svc.id === 'payment-service') {
-      document.getElementById('param-pay-method').value = 'VNPAY';
-      document.getElementById('param-pay-amount').value = valid ? '750000' : '-5000';
-      document.getElementById('param-pay-ref').value = valid ? `ORD-${Date.now().toString().slice(-4)}` : '';
+      if (document.getElementById('param-pay-mode')?.value === 'refund') {
+        const paidTx = (state.dbSummary?.payments || []).find((p) => String(p.status || '').toUpperCase() !== 'REFUNDED');
+        const txEl = document.getElementById('param-pay-txid');
+        if (txEl) txEl.value = valid ? (paidTx?.transactionId || 'TXN-DEMO-01') : 'TXN-UNKNOWN-999';
+      } else {
+        document.getElementById('param-pay-method').value = 'VNPAY';
+        document.getElementById('param-pay-amount').value = valid ? '750000' : '-5000';
+        document.getElementById('param-pay-ref').value = valid ? `ORD-${Date.now().toString().slice(-4)}` : '';
+      }
     } else if (svc.id === 'student-service') {
       const sel = document.getElementById('param-studentId');
       if (sel) sel.value = valid ? (state.dbSummary?.students?.[0]?.studentId || 'SV001') : 'SV999';
+    } else if (svc.id === 'weather-service') {
+      const cityEl = document.getElementById('param-city');
+      if (cityEl) cityEl.value = valid ? 'Ha Noi' : '';
     } else if (svc.id === 'shipping-service') {
-      document.getElementById('param-ship-weight').value = valid ? '2.5' : '-1';
+      if (document.getElementById('param-ship-mode')?.value === 'track') {
+        const firstShip = state.dbSummary?.shipments?.[0]?.trackingCode || 'GHN-00001';
+        const trEl = document.getElementById('param-ship-tracking');
+        if (trEl) trEl.value = valid ? firstShip : 'UNKNOWN-999';
+      } else {
+        document.getElementById('param-ship-weight').value = valid ? '2.5' : '-1';
+      }
     } else if (svc.id === 'notification-service') {
       document.getElementById('param-notify-recipient').value = valid ? 'khachhang@example.com' : '';
     } else if (svc.id === 'order-composite-service') {
@@ -3890,6 +4355,17 @@ ${fields}
     } else if (svc.id === 'auth-service') {
       document.getElementById('param-username').value = valid ? 'consumer' : 'wrong_user';
       document.getElementById('param-password').value = valid ? '123456' : 'badpass';
+    } else if (svc.id === 'currency-service' || (svc.endpoint && svc.endpoint.includes('/currency/'))) {
+      const curEl = document.getElementById('param-fx-currency');
+      const amtEl = document.getElementById('param-fx-amount');
+      if (curEl) curEl.value = valid ? 'USD' : 'XXX';
+      if (amtEl) amtEl.value = valid ? '100' : '-50';
+    } else if (svc.id === 'crm-service' || (svc.endpoint && svc.endpoint.includes('/crm/'))) {
+      const crmEl = document.getElementById('param-crm-id');
+      if (crmEl) crmEl.value = valid ? 'KH001' : '';
+    } else {
+      const msgEl = document.getElementById('param-message');
+      if (msgEl) msgEl.value = valid ? 'Xin chào từ Service Consumer!' : '';
     }
     updateLiveRequestPreview(true);
     showToast(valid ? 'Đã điền bộ dữ liệu chuẩn hợp lệ.' : 'Đã điền dữ liệu gây lỗi — nhấn Execute để kiểm tra mã lỗi HTTP!', valid ? 'info' : 'warn');
@@ -4118,9 +4594,48 @@ ${fields}
     showToast('Đã cập nhật hồ sơ tài khoản vào MySQL!', 'success');
   });
 
+  document.getElementById('form-change-password')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!state.studioToken) return;
+    const currentPassword = document.getElementById('chg-pw-current')?.value || '';
+    const newPassword = document.getElementById('chg-pw-new')?.value || '';
+    const res = await apiJson('/api/auth/password', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${state.studioToken}`
+      },
+      body: JSON.stringify({ currentPassword, newPassword })
+    });
+    if (!res.ok) {
+      showToast(res.data?.error || 'Không thể đổi mật khẩu.', 'error');
+      return;
+    }
+    e.target.reset();
+    showToast('Đã cập nhật mật khẩu mới trong MySQL!', 'success');
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    traceModal?.classList.add('hidden');
+    roleSwitchModal?.classList.add('hidden');
+    serviceDetailModal?.classList.add('hidden');
+  });
+
   document.getElementById('btn-refresh-db')?.addEventListener('click', async () => {
     const ok = await refreshAll();
     showToast(ok ? 'Đã đồng bộ dữ liệu trực tiếp từ MySQL!' : 'Không kết nối được backend.', ok ? 'success' : 'error');
+  });
+
+  document.getElementById('btn-db-clean-tx')?.addEventListener('click', async () => {
+    const res = await apiJson('/api/data/clear-transactions', { method: 'POST' });
+    if (!res.ok) {
+      showToast(res.data?.error || 'Không thể dọn giao dịch thử nghiệm.', 'error');
+      return;
+    }
+    await refreshAll();
+    const d = res.data || {};
+    showToast(`Đã dọn ${d.clearedOrders || 0} đơn, ${d.clearedPayments || 0} thanh toán, ${d.clearedShipments || 0} vận đơn.`, 'success');
   });
 
   document.querySelectorAll('#db-table-tabs [data-db-table]').forEach((btn) => {
@@ -4181,15 +4696,53 @@ ${fields}
     showToast(`Đã lưu sản phẩm ${payload.productId} vào MySQL!`, 'success');
   });
 
+  document.getElementById('btn-audit-export')?.addEventListener('click', () => {
+    const q = state.auditSearch.trim().toLowerCase();
+    const auditLogs = state.logs.filter((l) => {
+      if (state.auditFilter === 'REGISTER' && l.stepType !== 'REGISTER') return false;
+      if (state.auditFilter === 'FIND' && l.stepType !== 'FIND') return false;
+      if (l.stepType !== 'REGISTER' && l.stepType !== 'FIND') return false;
+      if (!q) return true;
+      return `${l.actor} ${l.target} ${l.summary}`.toLowerCase().includes(q);
+    });
+    const blob = new Blob([JSON.stringify(auditLogs, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `registry-audit-${Date.now()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast(`Đã xuất ${auditLogs.length} bản ghi Discovery Audit ra JSON!`, 'success');
+  });
+
+  document.getElementById('receipts-type-filter')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-rec-filter]');
+    if (!btn) return;
+    state.receiptsTypeFilter = btn.dataset.recFilter;
+    document.querySelectorAll('#receipts-type-filter [data-rec-filter]').forEach((p) => {
+      p.classList.toggle('active', p.dataset.recFilter === state.receiptsTypeFilter);
+    });
+    renderConsumerReceipts();
+  });
+
   // Initial startup: check backend health & restore saved studio session if valid
   async function initApp() {
-    selectAuthRole('PROVIDER');
+    const savedRole = localStorage.getItem('soa_last_role');
+    selectAuthRole(savedRole && ROLE_CONFIG[savedRole] ? savedRole : 'PROVIDER');
     const healthRes = await apiJson('/api/provider/health');
     if (healthRes.networkError) {
       setBackendHealthUI(false);
     } else {
       const fw = healthRes.ok && healthRes.data?.framework ? healthRes.data.framework : 'Spring Boot 3';
       setBackendHealthUI(true, `${fw} Online (:8080)`);
+      const regRes = await apiJson('/api/registry/services?onlyRegistered=true');
+      const liveBox = document.getElementById('auth-live-services');
+      if (liveBox && regRes.ok && Array.isArray(regRes.data?.services)) {
+        const pills = regRes.data.services
+          .map((s) => `<span class="auth-svc-chip ${s.status === 'UP' ? 'up' : ''}" title="${escapeHtml(s.endpoint)}">${escapeHtml(s.id.replace('-service', '').replace('-composite', ''))}${s.status === 'UP' ? ' · UP' : ''}</span>`)
+          .join('');
+        liveBox.innerHTML = `<span class="auth-live-label">Dịch vụ sẵn sàng (${regRes.data.services.length}):</span>${pills}`;
+      }
     }
 
     if (state.studioToken && !healthRes.networkError) {

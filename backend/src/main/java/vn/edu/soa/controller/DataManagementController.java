@@ -23,6 +23,53 @@ public class DataManagementController {
         return ResponseEntity.ok(stateService.getDatabaseSummary());
     }
 
+    @GetMapping("/analytics")
+    public ResponseEntity<Map<String, Object>> analytics() {
+        return ResponseEntity.ok(stateService.getAnalyticsOverview());
+    }
+
+    @PostMapping("/clear-transactions")
+    public ResponseEntity<Map<String, Object>> clearTransactions() {
+        return ResponseEntity.ok(stateService.clearDemoTransactions());
+    }
+
+    @PostMapping("/payments/{id}/refund")
+    public ResponseEntity<Map<String, Object>> adminRefundPayment(@PathVariable("id") String id) {
+        SoaStateService.PaymentRefundResult result = stateService.refundPaymentTransaction(id);
+        if ("NOT_FOUND".equals(result.status())) {
+            return ResponseEntity.status(404).body(Map.of("error", result.error()));
+        }
+        if ("ALREADY_REFUNDED".equals(result.status())) {
+            return ResponseEntity.status(409).body(Map.of("error", result.error()));
+        }
+        var p = result.payment();
+        stateService.addTraceLog("COMPENSATION", "Database Admin", "MySQL Payments (" + p.getTransactionId() + ")", "SQL/JPA", 200, 4,
+                "Hoàn tiền trực tiếp giao dịch " + p.getTransactionId() + " (" + p.getAmountVnd() + " đ)",
+                Map.of("transactionId", p.getTransactionId()), Map.of("status", p.getStatus()));
+        return ResponseEntity.ok(Map.of("transactionId", p.getTransactionId(), "status", p.getStatus()));
+    }
+
+    @PutMapping("/users/{username}/role")
+    public ResponseEntity<Map<String, Object>> updateUserRole(
+            @PathVariable("username") String username,
+            @RequestBody(required = false) Map<String, Object> body) {
+        String role = str(body == null ? null : body.get("role"));
+        SoaStateService.StudioAuthResult result = stateService.updateStudioUserRole(username, role);
+        if (!result.ok()) {
+            return ResponseEntity.status(result.statusCode()).body(Map.of("error", result.error()));
+        }
+        return ResponseEntity.ok(Map.of("user", result.user()));
+    }
+
+    @DeleteMapping("/users/{username}")
+    public ResponseEntity<Map<String, Object>> deleteUser(@PathVariable("username") String username) {
+        SoaStateService.StudioAuthResult result = stateService.deleteStudioUser(username);
+        if (!result.ok()) {
+            return ResponseEntity.status(result.statusCode()).body(Map.of("error", result.error()));
+        }
+        return ResponseEntity.ok(Map.of("deleted", true, "username", username));
+    }
+
     @PostMapping("/students")
     public ResponseEntity<Map<String, Object>> upsertStudent(@RequestBody(required = false) Map<String, Object> body) {
         Map<String, Object> req = body == null ? Map.of() : body;

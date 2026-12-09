@@ -352,6 +352,75 @@ class SoaBackendTests {
     }
 
     @Test
+    void studioAuthValidationAndUsernameCheck() throws Exception {
+        // Existing seeded username is unavailable
+        mockMvc.perform(get("/api/auth/check-username").param("username", "provider"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.validFormat").value(true))
+                .andExpect(jsonPath("$.available").value(false));
+
+        // Fresh valid username is available
+        mockMvc.perform(get("/api/auth/check-username").param("username", "fresh_soa_user"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.validFormat").value(true))
+                .andExpect(jsonPath("$.available").value(true));
+
+        // Invalid short username format
+        mockMvc.perform(get("/api/auth/check-username").param("username", "ab"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.validFormat").value(false))
+                .andExpect(jsonPath("$.available").value(false));
+
+        // Blank-only password and single-char fullName rejected
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"valid_u1\",\"password\":\"    \",\"fullName\":\"Valid Name\",\"role\":\"CONSUMER\"}"))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"valid_u2\",\"password\":\"123456\",\"fullName\":\"A\",\"role\":\"CONSUMER\"}"))
+                .andExpect(status().isBadRequest());
+
+        // Wrong password login -> 401
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"provider\",\"password\":\"wrongpw\"}"))
+                .andExpect(status().isUnauthorized());
+
+        // Change password flow: register -> wrong current -> update -> login with new password
+        MvcResult reg = mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"pw_tester\",\"password\":\"old123\",\"fullName\":\"PW User\",\"role\":\"CONSUMER\"}"))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String tok = objectMapper.readTree(reg.getResponse().getContentAsString()).get("token").asText();
+
+        mockMvc.perform(put("/api/auth/password")
+                        .header("Authorization", "Bearer " + tok)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"currentPassword\":\"wrong\",\"newPassword\":\"new456\"}"))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(put("/api/auth/password")
+                        .header("Authorization", "Bearer " + tok)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"currentPassword\":\"old123\",\"newPassword\":\"new456\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.username").value("pw_tester"));
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"pw_tester\",\"password\":\"new456\"}"))
+                .andExpect(status().isOk());
+
+        // Accounts list includes seeded demo accounts
+        mockMvc.perform(get("/api/auth/accounts"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accounts.length()", greaterThanOrEqualTo(4)));
+    }
+
+    @Test
     void paymentNotificationAndShippingRealWorldServices() throws Exception {
         String token = loginAndGetToken();
 
@@ -518,6 +587,12 @@ class SoaBackendTests {
                 .andExpect(jsonPath("$.exchangeRate").value(25450))
                 .andExpect(jsonPath("$.convertedVnd").value(254500));
 
+        mockMvc.perform(post("/services/currency/v1/convert")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"fromCurrency\":\"USD\",\"amount\":-10}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("400 INVALID_AMOUNT"));
+
         // Register crm-service (auth required) and verify tier lookup
         mockMvc.perform(post("/api/registry/register")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -561,5 +636,92 @@ class SoaBackendTests {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"trackingCode\":\"UNKNOWN-999\"}"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void paymentRefundAnalyticsAndClearTransactionsWork() throws Exception {
+        String token = loginAndGetToken();
+
+        // 0. Unauthenticated refund should return 401
+        mockMvc.perform(post("/services/payment/v1/refund")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"transactionId\":\"TXN-NO-AUTH\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("401 UNAUTHORIZED"));
+
+        // 1. Charge payment
+        MvcResult chargeRes = mockMvc.perform(post("/services/payment/v1/charge")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"method\":\"VNPAY\",\"amountVnd\":450000,\"orderRef\":\"ORD-REF-01\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PAID"))
+                .andReturn();
+        String txId = objectMapper.readTree(chargeRes.getResponse().getContentAsString()).get("transactionId").asText();
+
+        // 2. Analytics reflects paid revenue
+        mockMvc.perform(get("/api/data/analytics"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paidRevenueVnd").value(greaterThanOrEqualTo(450000)))
+                .andExpect(jsonPath("$.totalRequests").value(greaterThanOrEqualTo(1)));
+
+        // 3. Refund payment -> 200 REFUNDED
+        mockMvc.perform(post("/services/payment/v1/refund")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"transactionId\":\"" + txId + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("REFUNDED"))
+                .andExpect(jsonPath("$.refundedAmountVnd").value(450000));
+
+        // 4. Duplicate refund -> 409 CONFLICT, unknown -> 404
+        mockMvc.perform(post("/services/payment/v1/refund")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"transactionId\":\"" + txId + "\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("409 ALREADY_REFUNDED"));
+
+        mockMvc.perform(post("/services/payment/v1/refund")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"transactionId\":\"TXN-MISSING\"}"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("404 TRANSACTION_NOT_FOUND"));
+
+        // 5. Clear demo transactions
+        mockMvc.perform(post("/api/data/clear-transactions"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.clearedPayments").value(greaterThanOrEqualTo(1)));
+    }
+
+    @Test
+    void dataManagementUserRoleUpdateAndProtectedDeletion() throws Exception {
+        // Register temp user
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"temp_mgr_u1\",\"password\":\"123456\",\"fullName\":\"Temp Manager\",\"role\":\"CONSUMER\"}"))
+                .andExpect(status().isCreated());
+
+        // Update role CONSUMER -> REGISTRY
+        mockMvc.perform(put("/api/data/users/temp_mgr_u1/role")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"role\":\"REGISTRY\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.role").value("REGISTRY"));
+
+        // Protected account cannot be modified or deleted
+        mockMvc.perform(put("/api/data/users/provider/role")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"role\":\"CONSUMER\"}"))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(delete("/api/data/users/provider"))
+                .andExpect(status().isBadRequest());
+
+        // Delete temp user cleanly
+        mockMvc.perform(delete("/api/data/users/temp_mgr_u1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.deleted").value(true));
     }
 }
