@@ -11,6 +11,7 @@ vn\edu\soa\service\SoaStateService$AuthCheckResult.class
 vn\edu\soa\controller\WorkflowController.class
 vn\edu\soa\entity\UserEntity.class
 vn\edu\soa\repository\OrderRepository.class
+vn\edu\soa\service\SoaStateService$ServiceLine.class
 vn\edu\soa\repository\ShipmentRepository.class
 vn\edu\soa\controller\AuthController.class
 vn\edu\soa\service\SoaStateService$RegisterResult.class

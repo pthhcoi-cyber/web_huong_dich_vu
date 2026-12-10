@@ -34,16 +34,16 @@
       subtitle: 'Theo dõi các lượt Provider đăng ký dịch vụ và Consumer tra cứu danh mục qua Registry'
     },
     consumer: {
-      title: 'Ứng dụng Khách (Service Consumer)',
-      subtitle: 'Kết nối đa kênh (Web/Mobile/Desktop) và gọi thực tế Payment, Notification, Shipping, Weather, Order'
+      title: 'Sử dụng Dịch vụ Trực tuyến',
+      subtitle: 'Tra cứu thông tin, chọn đầu số phục vụ và xem kết quả phản hồi ngay trên trình duyệt'
     },
     workflow: {
-      title: 'Đặt hàng & Điều phối Chuỗi Dịch vụ',
-      subtitle: 'Ghép nhiều dịch vụ thành quy trình liên hoàn (Orchestration) và quản lý Sổ Đơn hàng của bạn'
+      title: 'Đặt hàng & Mua sắm',
+      subtitle: 'Chọn sản phẩm, ước tính cước giao hàng và theo dõi các đơn hàng đã đặt'
     },
     'consumer-receipts': {
       title: 'Biên lai Thanh toán, Vận đơn & Thông báo',
-      subtitle: 'Theo dõi lịch sử giao dịch VNPay/MoMo, tiến trình giao nhận GHN/GHTK và thông báo đã gửi'
+      subtitle: 'Xem lại lịch sử thanh toán, hành trình giao hàng và thông báo đơn hàng của bạn'
     },
     faultlab: {
       title: 'Giả lập Sự cố & Phục hồi Hệ thống (QA)',
@@ -94,11 +94,11 @@
       defaultTab: 'consumer',
       activeBtnCls: 'btn-accent',
       demoUsername: 'consumer',
-      heroTitle: 'Cổng Ứng dụng Khách (Service Consumer Client)',
-      heroDesc: 'Không gian trải nghiệm dịch vụ dành cho Khách hàng/Client: Gọi dịch vụ đa kênh, đặt hàng chuỗi & xem biên lai cá nhân.',
+      heroTitle: 'Cổng Khách hàng (Mua sắm & Dịch vụ)',
+      heroDesc: 'Không gian dành cho Khách hàng: Đặt mua sản phẩm, ước tính cước giao nhận, gọi dịch vụ và theo dõi biên lai cá nhân.',
       actions: [
         { label: 'Gọi & Sử dụng Dịch vụ', tab: 'consumer', cls: 'btn-accent' },
-        { label: 'Đặt hàng & Điều phối', tab: 'workflow', cls: 'btn-outline' },
+        { label: 'Đặt hàng & Mua sắm', tab: 'workflow', cls: 'btn-outline' },
         { label: 'Biên lai & Vận đơn', tab: 'consumer-receipts', cls: 'btn-outline' }
       ]
     },
@@ -147,6 +147,7 @@
     auditSearch: '',
     receiptsSearch: '',
     receiptsTypeFilter: 'ALL',
+    orderStatusFilter: 'ALL',
     fixedFaults: new Set(),
     logs: [],
     logFilter: 'ALL',
@@ -1465,7 +1466,7 @@
     const svc = state.boundService;
     if (!svc) return;
     document.getElementById('bound-endpoint-info').innerHTML =
-      `Đã Bind tới <code>${escapeHtml(svc.endpoint)}</code> · Nhà cung cấp: <strong>${escapeHtml(svc.providerName)}</strong> · Trạng thái: ${statusBadge(svc.status)}`;
+      `Đã kết nối tới <code>${escapeHtml(svc.endpoint)}</code> · Nhà cung cấp: <strong>${escapeHtml(svc.providerName)}</strong> · Trạng thái: ${statusBadge(svc.status)}`;
   }
 
   function renderDynamicConsumerForm(svc) {
@@ -1475,14 +1476,21 @@
         <div class="form-grid">
           <div class="form-row">
             <label>Tên đăng nhập (username)</label>
-            <input type="text" id="param-username" value="consumer" />
+            <input type="text" id="param-username" value="consumer" placeholder="3–30 ký tự không dấu, số hoặc _" />
           </div>
           <div class="form-row">
             <label>Mật khẩu (password)</label>
-            <input type="text" id="param-password" value="123456" />
+            <input type="text" id="param-password" value="123456" placeholder="6–128 ký tự, không toàn dấu cách" />
           </div>
         </div>
-        <p class="muted mt-12">Tài khoản hợp lệ: <code>consumer / 123456</code>, <code>admin / admin123</code> hoặc <code>student / sv123</code>.</p>
+        <div class="input-rules-box" id="auth-input-rules">
+          <div class="input-rules-title">Điều kiện nhập Tên đăng nhập &amp; Mật khẩu:</div>
+          <ul class="input-rules-list">
+            <li><strong>Tên đăng nhập:</strong> Tự động bỏ khoảng trắng đầu/cuối; dài <strong>3–30 ký tự</strong>, chỉ gồm chữ cái không dấu, chữ số hoặc dấu gạch dưới (<code>_</code>).</li>
+            <li><strong>Mật khẩu:</strong> Dài <strong>6–128 ký tự</strong>, không được chỉ chứa khoảng trắng; đối chiếu khớp với tài khoản đã đăng ký.</li>
+            <li><strong>Tài khoản mẫu hợp lệ:</strong> <code>consumer / 123456</code>, <code>admin / admin123</code> hoặc <code>student / sv123</code>.</li>
+          </ul>
+        </div>
       `;
     } else if (svc.id === 'student-service') {
       container.innerHTML = `
@@ -1686,6 +1694,12 @@
           <label>Thông điệp gửi tới dịch vụ (message)</label>
           <input type="text" id="param-message" value="Xin chào từ Service Consumer!" />
         </div>
+        <div class="input-rules-box">
+          <div class="input-rules-title">Điều kiện nhập liệu:</div>
+          <ul class="input-rules-list">
+            <li><strong>Thông điệp:</strong> Không để trống khi gửi yêu cầu đến dịch vụ.</li>
+          </ul>
+        </div>
       `;
     }
   }
@@ -1837,7 +1851,7 @@ ${fields}
         return `<div class="saga-step">
           <div class="saga-dot saga-${escapeHtml(st.status)}">${icon}</div>
           <div>
-            <strong>${escapeHtml(st.service)}</strong> <span class="badge">${escapeHtml(st.status)}</span>
+            <strong>${escapeHtml(friendlyOrderStepTitle(st.service))}</strong>
             <div class="muted">${escapeHtml(st.detail)}</div>
           </div>
         </div>`;
@@ -1845,7 +1859,7 @@ ${fields}
 
       card.innerHTML = `
         <div class="visual-result-header">
-          <strong>Chuỗi điều phối Order Orchestrator (Saga)</strong>
+          <strong>Chi tiết Xử lý Đơn hàng</strong>
           <span class="badge ${badgeCls}">${escapeHtml(statusLabel)}</span>
         </div>
         <div class="saga-steps">${stepsHtml}</div>
@@ -2349,9 +2363,74 @@ ${fields}
   });
 
   // =========================================================================
-  // 6B. WORKFLOW COMPOSER & ORDER LEDGER
+  // 6B. CUSTOMER CATALOG, SHIPPING QUOTE & ORDER LEDGER
   // =========================================================================
+  function formatTimeDisplay(iso) {
+    if (!iso) return '—';
+    const dt = new Date(iso);
+    if (Number.isNaN(dt.getTime())) return String(iso);
+    return dt.toLocaleString('vi-VN', {
+      hour: '2-digit',
+      minute: '2-digit',
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric'
+    });
+  }
+
+  function friendlyOrderStepTitle(rawService) {
+    const s = String(rawService || '');
+    if (s.includes('Compensation')) return 'Hoàn trả số lượng vào kho';
+    if (s.includes('Inventory')) return 'Kiểm tra & giữ hàng trong kho';
+    if (s.includes('Payment')) return 'Thanh toán đơn hàng';
+    if (s.includes('Shipping')) return 'Tạo vận đơn giao hàng';
+    if (s.includes('Notification')) return 'Gửi thông báo xác nhận';
+    return s;
+  }
+
+  function renderConsumerCatalog() {
+    const gridEl = document.getElementById('consumer-catalog-grid');
+    const countEl = document.getElementById('catalog-count-badge');
+    if (!gridEl) return;
+
+    const products = state.inventory.length ? state.inventory : (state.dbSummary?.inventory || []);
+    if (countEl) countEl.textContent = `${products.length} sản phẩm`;
+
+    if (!products.length) {
+      gridEl.innerHTML = '<div class="empty-ledger-box">Chưa có sản phẩm nào trong kho.</div>';
+      return;
+    }
+
+    const activeId = document.getElementById('direct-order-product')?.value || products[0].productId;
+    gridEl.innerHTML = products.map((p) => {
+      const inStock = Number(p.stock || 0) > 0;
+      const isSelected = p.productId === activeId;
+      return `<div class="catalog-item ${isSelected ? 'selected' : ''}" data-catalog-card="${escapeHtml(p.productId)}">
+        <div>
+          <div><strong>${escapeHtml(p.name)}</strong> <code>${escapeHtml(p.productId)}</code></div>
+          <div class="catalog-item-meta">
+            <span class="catalog-price">${formatCurrencyVnd(p.priceVnd)}</span> ·
+            <span class="badge ${inStock ? 'badge-green' : 'badge-red'}">${inStock ? `Còn ${p.stock}` : 'Hết hàng'}</span>
+          </div>
+        </div>
+        <button type="button" class="btn btn-xs ${isSelected ? 'btn-accent' : 'btn-outline'}" data-pick-product="${escapeHtml(p.productId)}" ${inStock ? '' : 'disabled'}>${isSelected ? 'Đang chọn' : 'Chọn mua →'}</button>
+      </div>`;
+    }).join('');
+
+    gridEl.querySelectorAll('[data-pick-product]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const pid = btn.dataset.pickProduct;
+        const sel = document.getElementById('direct-order-product');
+        if (sel) sel.value = pid;
+        updateDirectOrderEstimate();
+        renderConsumerCatalog();
+        showToast(`Đã chọn sản phẩm ${pid} vào đơn hàng.`, 'info');
+      });
+    });
+  }
+
   function renderOrdersLedger() {
+    renderConsumerCatalog();
     const listEl = document.getElementById('orders-ledger-list');
     const countBadge = document.getElementById('orders-count-badge');
     const tabOrdersBadge = document.getElementById('tab-badge-orders');
@@ -2360,19 +2439,29 @@ ${fields}
     countBadge.textContent = `${state.orders.length} đơn`;
 
     if (!state.orders.length) {
-      listEl.innerHTML = '<div class="empty-ledger-box">Chưa có đơn hàng nào. Chọn sản phẩm phía trên và nhấn <strong>Đặt hàng ngay</strong> để tạo đơn qua Saga Orchestrator.</div>';
+      listEl.innerHTML = '<div class="empty-ledger-box">Chưa có đơn hàng nào. Chọn sản phẩm phía trên và nhấn <strong>Đặt hàng ngay</strong> để tạo đơn hàng mới.</div>';
       return;
     }
 
-    listEl.innerHTML = state.orders
+    const statusFilter = state.orderStatusFilter || 'ALL';
+    const filteredOrders = statusFilter === 'ALL'
+      ? state.orders
+      : state.orders.filter((o) => String(o.status || '').toUpperCase() === statusFilter);
+
+    if (!filteredOrders.length) {
+      listEl.innerHTML = '<div class="empty-ledger-box">Không có đơn hàng nào thuộc trạng thái đang lọc.</div>';
+      return;
+    }
+
+    listEl.innerHTML = filteredOrders
       .map((o) => {
         const isRefunded = o.status === 'REFUNDED';
         const statusEl = isRefunded
           ? '<span class="badge badge-purple">REFUNDED</span>'
           : '<span class="badge badge-green">COMPLETED</span>';
         const actionBtn = isRefunded
-          ? '<span class="muted">Đã hoàn tiền &amp; kho</span>'
-          : `<button type="button" class="btn btn-xs btn-outline" data-refund-order="${escapeHtml(o.orderId)}">↺ Hoàn tiền &amp; Hoàn kho</button>`;
+          ? '<span class="muted">Đã hoàn tiền</span>'
+          : `<button type="button" class="btn btn-xs btn-outline" data-refund-order="${escapeHtml(o.orderId)}">↺ Yêu cầu hoàn tiền</button>`;
         const invBtn = `<button type="button" class="btn btn-xs btn-outline" data-order-invoice="${escapeHtml(o.orderId)}">Hóa đơn</button>`;
         const shipBtn = o.trackingCode
           ? `<button type="button" class="btn btn-xs btn-outline" data-track-ship="${escapeHtml(o.trackingCode)}">Vận đơn</button>`
@@ -2381,8 +2470,9 @@ ${fields}
           <div>
             <div><strong>${escapeHtml(o.orderId)}</strong> · ${escapeHtml(o.productName)} (x${o.quantity}) ${statusEl}</div>
             <div class="order-row-meta">
-              Tổng: <strong>${Number(o.totalAmountVnd).toLocaleString('vi-VN')} đ</strong> · Vận đơn: <code>${escapeHtml(o.trackingCode || '—')}</code> · Giao: ${escapeHtml(o.address)}
+              Tổng: <strong>${Number(o.totalAmountVnd).toLocaleString('vi-VN')} đ</strong> · Vận đơn: <code>${escapeHtml(o.trackingCode || '—')}</code> · ${escapeHtml(formatTimeDisplay(o.createdAt))}
             </div>
+            <div class="order-row-meta">Giao tới: ${escapeHtml(o.address)}</div>
           </div>
           <div class="btn-group">${invBtn}${shipBtn}${actionBtn}</div>
         </div>`;
@@ -2474,7 +2564,7 @@ ${fields}
     const headers = {
       'Content-Type': 'application/json',
       Accept: 'application/json',
-      'X-Consumer-Channel': 'Order & Workflow Studio'
+      'X-Consumer-Channel': 'Customer Store Portal'
     };
     if (tok) headers['Authorization'] = `Bearer ${tok}`;
 
@@ -2504,7 +2594,7 @@ ${fields}
           return `<div class="saga-step">
             <div class="saga-dot saga-${escapeHtml(st.status)}">${icon}</div>
             <div>
-              <strong>${escapeHtml(st.service)}</strong> <span class="badge">${escapeHtml(st.status)}</span>
+              <strong>${escapeHtml(friendlyOrderStepTitle(st.service))}</strong>
               <div class="muted">${escapeHtml(st.detail)}</div>
             </div>
           </div>`;
@@ -2514,124 +2604,72 @@ ${fields}
     }
     await refreshAll();
     showToast(
-      res.ok ? `Đã tạo đơn ${data.orderId} và lưu vào MySQL!` : (data.message || data.error || 'Đặt hàng chưa thành công.'),
+      res.ok ? `Đã tạo đơn ${data.orderId} thành công!` : (data.message || data.error || 'Đặt hàng chưa thành công.'),
       res.ok ? 'success' : 'warn'
     );
   });
 
-  document.querySelectorAll('[data-wf-preset]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const preset = btn.dataset.wfPreset;
-      const map = {
-        ecommerce: ['auth', 'payment', 'shipping', 'notification'],
-        'weather-alert': ['weather', 'notification'],
-        'saga-rollback': ['auth', 'payment', 'weather', 'notification'],
-        'missing-auth': ['payment', 'notification']
-      };
-      const chosen = map[preset] || ['auth', 'payment', 'notification'];
-      document.querySelectorAll('#wf-step-toggles input[type="checkbox"]').forEach((chk) => {
-        chk.checked = chosen.includes(chk.value);
-      });
-      const cityEl = document.getElementById('wf-city');
-      const sagaChk = document.getElementById('wf-enable-saga');
-      if (cityEl) {
-        cityEl.value = preset === 'saga-rollback' ? 'InvalidCity' : (cityEl.value === 'InvalidCity' ? 'Ha Noi' : cityEl.value);
-      }
-      if (sagaChk && preset === 'saga-rollback') {
-        sagaChk.checked = true;
-      }
+  document.getElementById('orders-status-filter')?.querySelectorAll('[data-order-filter]').forEach((pill) => {
+    pill.addEventListener('click', () => {
+      state.orderStatusFilter = pill.dataset.orderFilter || 'ALL';
+      document.querySelectorAll('#orders-status-filter [data-order-filter]').forEach((p) => p.classList.toggle('active', p === pill));
+      renderOrdersLedger();
     });
   });
 
-  document.getElementById('btn-run-workflow').addEventListener('click', async () => {
-    const steps = Array.from(document.querySelectorAll('#wf-step-toggles input[type="checkbox"]:checked'))
-      .map((c) => c.value);
-    if (!steps.length) {
-      showToast('Hãy chọn ít nhất 1 dịch vụ trong chuỗi điều phối.', 'warn');
-      return;
-    }
-    const payload = {
-      steps,
-      paymentMethod: document.getElementById('wf-payment-method').value,
-      amountVnd: Number(document.getElementById('wf-amount').value || 450000),
-      carrier: document.getElementById('wf-carrier')?.value || 'GHN',
-      city: document.getElementById('wf-city').value,
-      recipient: document.getElementById('wf-recipient').value.trim(),
-      enableSaga: document.getElementById('wf-enable-saga')?.checked !== false
-    };
+  document.getElementById('direct-order-product')?.addEventListener('change', () => renderConsumerCatalog());
 
-    const res = await apiJson('/api/workflows/execute', {
+  document.getElementById('btn-calc-shipping-quote')?.addEventListener('click', async () => {
+    const carrier = document.getElementById('ship-est-carrier')?.value || 'GHN';
+    const city = document.getElementById('ship-est-city')?.value || 'Ha Noi';
+    const weightKg = Math.max(0.5, Number(document.getElementById('ship-est-weight')?.value || 1.5));
+    const card = document.getElementById('shipping-quote-result');
+
+    const res = await apiJson('/services/shipping/v1/quote?format=json', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'X-Consumer-Channel': document.getElementById('consumer-channel').value
+        'X-Consumer-Channel': document.getElementById('consumer-channel')?.value || 'Customer Store'
       },
-      body: JSON.stringify(payload)
+      body: JSON.stringify({ carrier, city, weightKg })
     });
 
-    const card = document.getElementById('workflow-results');
-    const data = res.data || {};
-    const list = Array.isArray(data.results) ? data.results : [];
-    const artifacts = data.artifacts && typeof data.artifacts === 'object' ? Object.entries(data.artifacts) : [];
-    const ok = data.status === 'COMPLETED';
-    const badgeCls = ok ? 'badge-green' : (data.status === 'ROLLED_BACK' ? 'badge-purple' : 'badge-red');
-    const artifactBar = artifacts.length
-      ? `<div class="mt-12" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-          <div class="btn-group">${artifacts.map(([k, v]) => `<span class="badge badge-blue">${escapeHtml(k)}: <code>${escapeHtml(String(v))}</code></span>`).join('')}</div>
-          <button type="button" class="btn btn-xs btn-secondary" id="btn-wf-open-receipts">Xem Biên lai &amp; Vận đơn vừa tạo →</button>
-        </div>`
-      : '';
-    card.innerHTML = `
-      <div class="visual-result-header">
-        <strong>Workflow <code>${escapeHtml(data.workflowId || 'WF')}</code> · ${data.stepsExecuted || 0}/${data.totalSteps || steps.length} bước</strong>
-        <span class="badge ${badgeCls}">${escapeHtml(data.status || 'ERROR')}</span>
-      </div>
-      <div class="saga-steps">
-        ${list.map((st) => {
-          const icon = st.status === 'SUCCESS' ? '✓' : (st.status === 'COMPENSATED' ? '↺' : '✕');
-          return `
-          <div class="saga-step">
-            <div class="saga-dot saga-${escapeHtml(st.status)}">${icon}</div>
-            <div>
-              <strong>${escapeHtml(st.serviceName)}</strong>
-              <span class="badge ${st.httpStatus < 400 ? 'badge-green' : 'badge-red'}">HTTP ${st.httpStatus}</span>
-              <span class="muted">${st.latencyMs}ms</span>
-              <div class="muted">${escapeHtml(st.detail)}</div>
-            </div>
+    if (card) {
+      if (res.ok && res.data) {
+        const d = res.data;
+        card.innerHTML = `
+          <div class="visual-result-header">
+            <strong>Báo giá vận chuyển: <code>${escapeHtml(d.carrier)}</code></strong>
+            <span class="badge badge-green">${formatCurrencyVnd(d.shippingFeeVnd)}</span>
+          </div>
+          <div class="visual-kv-grid">
+            <div class="visual-kv"><div class="visual-kv-label">Điểm đến</div><div class="visual-kv-val">${escapeHtml(d.destinationCity)} (${d.weightKg}kg)</div></div>
+            <div class="visual-kv"><div class="visual-kv-label">Dự kiến giao</div><div class="visual-kv-val">${d.estimatedDays} ngày</div></div>
+            <div class="visual-kv"><div class="visual-kv-label">Mã vận đơn</div><div class="visual-kv-val"><code>${escapeHtml(d.trackingCode)}</code></div></div>
           </div>`;
-        }).join('')}
-      </div>
-      ${artifactBar}
-    `;
-    card.classList.remove('hidden');
-    document.getElementById('btn-wf-open-receipts')?.addEventListener('click', () => {
-      state.receiptsSearch = '';
-      state.receiptsTypeFilter = 'ALL';
-      const searchEl = document.getElementById('receipts-search-input');
-      if (searchEl) searchEl.value = '';
-      document.querySelectorAll('#receipts-type-filter [data-rec-filter]').forEach((p) => {
-        p.classList.toggle('active', p.dataset.recFilter === 'ALL');
-      });
-      switchTab('consumer-receipts');
-    });
+        card.classList.remove('hidden');
+      } else {
+        card.innerHTML = `<div class="muted">${escapeHtml(res.data?.error || 'Không tính được cước vận chuyển.')}</div>`;
+        card.classList.remove('hidden');
+      }
+    }
     await refreshAll();
-    const toastMsg = ok
-      ? 'Chuỗi điều phối hoàn thành và đã lưu MySQL!'
-      : (data.status === 'ROLLED_BACK' ? 'Bước sau gặp lỗi → Saga đã tự động hoàn tiền!' : 'Chuỗi điều phối dừng do gặp lỗi ở 1 bước!');
-    showToast(toastMsg, ok ? 'success' : 'warn');
+    if (res.ok && res.data) {
+      showToast(`Cước ${res.data.carrier} đi ${res.data.destinationCity}: ${formatCurrencyVnd(res.data.shippingFeeVnd)} (${res.data.estimatedDays} ngày).`, 'success');
+    }
   });
 
   document.getElementById('btn-consumer-bind').addEventListener('click', () => {
     const id = document.getElementById('consumer-service-select').value;
     bindServiceInConsumer(id);
-    showToast(`Đã Bind tới dịch vụ ${id}`, 'info');
+    showToast(`Đã kết nối tới dịch vụ ${id}`, 'info');
   });
 
   document.getElementById('consumer-service-select').addEventListener('change', (e) => {
     bindServiceInConsumer(e.target.value);
   });
 
-  document.getElementById('btn-consumer-execute').addEventListener('click', () => executeBoundService());
+  document.getElementById('btn-consumer-execute').addEventListener('click', () => openServiceCallModal());
 
   document.querySelectorAll('[data-quick-login]').forEach((btn) => {
     btn.addEventListener('click', async () => {
@@ -3867,11 +3905,126 @@ ${fields}
     roleSwitchModal.classList.remove('hidden');
   }
 
+  function getServiceCallModal() {
+    return document.getElementById('service-call-modal');
+  }
+
   function closeAllModals() {
     traceModal?.classList.add('hidden');
     roleSwitchModal?.classList.add('hidden');
     serviceDetailModal?.classList.add('hidden');
+    getServiceCallModal()?.classList.add('hidden');
   }
+
+  async function loadAndRenderServiceLines(svc) {
+    const listEl = document.getElementById('call-modal-lines-list');
+    const statusEl = document.getElementById('call-modal-status');
+    if (!listEl || !svc) return;
+
+    listEl.innerHTML = '<div class="muted">Đang tải danh sách số gọi dịch vụ...</div>';
+    const res = await apiJson(`/api/services/${encodeURIComponent(svc.id)}/lines`);
+    const lines = res.ok && Array.isArray(res.data?.lines) ? res.data.lines : [];
+
+    if (!lines.length) {
+      listEl.innerHTML = '<div class="muted">Chưa có danh sách số cho dịch vụ này.</div>';
+      return;
+    }
+
+    listEl.innerHTML = lines.map((line) => {
+      const isBusy = Boolean(line.busy);
+      const badgeCls = isBusy ? 'badge-red' : 'badge-green';
+      const cardCls = isBusy ? 'line-busy' : 'line-free';
+      const statusLabel = escapeHtml(line.statusText || (isBusy ? 'Đang bận' : 'Không bận'));
+      return `
+        <div class="call-line-card ${cardCls}" data-line-number="${escapeHtml(line.number)}">
+          <div class="call-line-info">
+            <div class="call-line-top">
+              <span class="call-line-number">${escapeHtml(line.number)}</span>
+              <span class="badge ${badgeCls}">${statusLabel}</span>
+            </div>
+            <div class="call-line-meta">${escapeHtml(line.label)} · Khu vực: <strong>${escapeHtml(line.region)}</strong></div>
+          </div>
+          <div class="call-line-actions">
+            <button type="button" class="btn btn-sm btn-ghost" data-toggle-line="${escapeHtml(line.number)}">${isBusy ? 'Mở rảnh' : 'Đặt bận'}</button>
+            <button type="button" class="btn btn-sm ${isBusy ? 'btn-secondary' : 'btn-primary'}" data-dial-line="${escapeHtml(line.number)}">Gọi số này</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    listEl.querySelectorAll('[data-dial-line]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const number = btn.dataset.dialLine;
+        const dialRes = await apiJson(`/api/services/${encodeURIComponent(svc.id)}/lines/dial`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ number })
+        });
+        const data = dialRes.data || {};
+        if (data.busy || dialRes.status === 409) {
+          const msg = data.message || `Số ${number} hiện Đang bận. Vui lòng chọn số khác!`;
+          if (statusEl) {
+            statusEl.className = 'call-modal-status call-status-busy';
+            statusEl.innerHTML = `<strong>Đang bận:</strong> ${escapeHtml(msg)}`;
+          }
+          showToast(`Số ${number} đang bận!`, 'error');
+          return;
+        }
+        if (dialRes.ok && data.connected) {
+          const msg = data.message || `Số ${number} Không bận — Kết nối thành công!`;
+          if (statusEl) {
+            statusEl.className = 'call-modal-status call-status-ok';
+            statusEl.innerHTML = `<strong>Không bận:</strong> ${escapeHtml(msg)} Đang gửi yêu cầu tới dịch vụ...`;
+          }
+          await executeBoundService();
+          if (statusEl) {
+            statusEl.className = 'call-modal-status call-status-ok';
+            statusEl.innerHTML = `<strong>Không bận:</strong> ${escapeHtml(msg)} Đã thực thi dịch vụ và cập nhật kết quả ở khung Inspector. <button type="button" class="btn btn-xs btn-ghost ml-8" id="btn-view-call-result">Đóng &amp; xem kết quả</button>`;
+            document.getElementById('btn-view-call-result')?.addEventListener('click', closeAllModals);
+          }
+          showToast(`Số ${number} không bận — Gọi dịch vụ thành công!`, 'success');
+        }
+      });
+    });
+
+    listEl.querySelectorAll('[data-toggle-line]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const number = btn.dataset.toggleLine;
+        await apiJson(`/api/services/${encodeURIComponent(svc.id)}/lines/toggle`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ number })
+        });
+        await loadAndRenderServiceLines(svc);
+      });
+    });
+  }
+
+  async function openServiceCallModal() {
+    const svc = state.boundService || state.services.find((s) => s.id === 'weather-service') || state.services[0];
+    const modal = getServiceCallModal();
+    if (!modal || !svc) {
+      await executeBoundService();
+      return;
+    }
+    state.boundService = svc;
+    const statusEl = document.getElementById('call-modal-status');
+    if (statusEl) {
+      statusEl.className = 'call-modal-status';
+      statusEl.innerHTML = `Đang xem danh sách đầu số của dịch vụ <strong>${escapeHtml(svc.name)}</strong>. Chọn một số để thực hiện cuộc gọi.`;
+    }
+    modal.classList.remove('hidden');
+    await loadAndRenderServiceLines(svc);
+  }
+
+  document.getElementById('btn-close-call-modal')?.addEventListener('click', closeAllModals);
+  document.getElementById('btn-refresh-call-lines')?.addEventListener('click', () => {
+    const svc = state.boundService || state.services[0];
+    if (svc) loadAndRenderServiceLines(svc);
+  });
+  getServiceCallModal()?.addEventListener('click', (e) => {
+    if (e.target === getServiceCallModal()) closeAllModals();
+  });
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeAllModals();
@@ -4137,7 +4290,7 @@ ${fields}
       ? payments.map((p, idx) => `<div class="order-row-card receipt-clickable" data-receipt-pay-idx="${idx}">
           <div>
             <div><code>${escapeHtml(p.transactionId)}</code> · <span class="badge badge-blue">${escapeHtml(p.method)}</span> ${dbStatusBadge(p.status)}</div>
-            <div class="order-row-meta">Số tiền: <strong>${formatCurrencyVnd(p.amountVnd)}</strong> · Mã đơn: ${escapeHtml(p.orderRef || '—')} · ${escapeHtml(p.paidAt)}</div>
+            <div class="order-row-meta">Số tiền: <strong>${formatCurrencyVnd(p.amountVnd)}</strong> · Mã đơn: ${escapeHtml(p.orderRef || '—')} · ${escapeHtml(formatTimeDisplay(p.paidAt))}</div>
           </div>
           ${String(p.status || '').toUpperCase() !== 'REFUNDED'
             ? `<button type="button" class="btn btn-xs btn-outline" data-receipt-refund-tx="${escapeHtml(p.transactionId)}">↺ Hoàn tiền</button>`
@@ -4169,7 +4322,7 @@ ${fields}
       ...notifications.map((n, idx) => `<div class="order-row-card receipt-clickable" data-receipt-notify-idx="${idx}">
         <div>
           <div><strong>Thông báo ${escapeHtml(n.channel)}</strong> · ${escapeHtml(n.title)} ${dbStatusBadge(n.status)}</div>
-          <div class="order-row-meta">Tới: ${escapeHtml(n.recipient)} · ${escapeHtml(n.deliveredAt)}</div>
+          <div class="order-row-meta">Tới: ${escapeHtml(n.recipient)} · ${escapeHtml(formatTimeDisplay(n.deliveredAt))}</div>
         </div>
       </div>`)
     ];
@@ -4664,8 +4817,7 @@ ${fields}
     showToast(valid ? 'Đã điền bộ dữ liệu chuẩn hợp lệ.' : 'Đã điền dữ liệu gây lỗi — nhấn Execute để kiểm tra mã lỗi HTTP!', valid ? 'info' : 'warn');
   }
 
-  document.getElementById('btn-consumer-sample-ok')?.addEventListener('click', () => applyConsumerPreset(true));
-  document.getElementById('btn-consumer-sample-err')?.addEventListener('click', () => applyConsumerPreset(false));
+
 
   document.getElementById('btn-prov-export-report')?.addEventListener('click', () => {
     const report = {

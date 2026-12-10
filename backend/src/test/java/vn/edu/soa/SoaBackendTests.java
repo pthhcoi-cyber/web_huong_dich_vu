@@ -895,4 +895,53 @@ class SoaBackendTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.payments[?(@.transactionId=='" + refundedTx + "')].status").value(hasItem("REFUNDED")));
     }
+
+    @Test
+    void serviceHotlineLinesBusyAndAvailableFlow() throws Exception {
+        // 1. Fetch hotline list for weather-service (2 available + 2 busy lines)
+        mockMvc.perform(get("/api/services/weather-service/lines"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.serviceId").value("weather-service"))
+                .andExpect(jsonPath("$.lines", hasSize(4)))
+                .andExpect(jsonPath("$.lines[0].number").value("1900 3001"))
+                .andExpect(jsonPath("$.lines[0].busy").value(false))
+                .andExpect(jsonPath("$.lines[0].statusText").value("Không bận"))
+                .andExpect(jsonPath("$.lines[1].number").value("1900 3002"))
+                .andExpect(jsonPath("$.lines[1].busy").value(true))
+                .andExpect(jsonPath("$.lines[1].statusText").value("Đang bận"));
+
+        // 2. Dial busy number -> returns 409 with busy=true
+        mockMvc.perform(post("/api/services/weather-service/lines/dial")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"number\":\"1900 3002\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.found").value(true))
+                .andExpect(jsonPath("$.busy").value(true))
+                .andExpect(jsonPath("$.connected").value(false))
+                .andExpect(jsonPath("$.statusText").value("Đang bận"));
+
+        // 3. Dial available number -> returns 200 with connected=true
+        mockMvc.perform(post("/api/services/weather-service/lines/dial")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"number\":\"1900 3001\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.found").value(true))
+                .andExpect(jsonPath("$.busy").value(false))
+                .andExpect(jsonPath("$.connected").value(true))
+                .andExpect(jsonPath("$.statusText").value("Không bận"));
+
+        // 4. Toggle line busy state -> 1900 3002 becomes available, then toggle back
+        mockMvc.perform(post("/api/services/weather-service/lines/toggle")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"number\":\"1900 3002\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.lines[1].busy").value(false))
+                .andExpect(jsonPath("$.lines[1].statusText").value("Không bận"));
+
+        mockMvc.perform(post("/api/services/weather-service/lines/toggle")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"number\":\"1900 3002\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.lines[1].busy").value(true));
+    }
 }

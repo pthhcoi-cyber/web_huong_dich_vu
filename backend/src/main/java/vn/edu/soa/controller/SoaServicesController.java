@@ -23,6 +23,41 @@ public class SoaServicesController {
         this.soapXmlHelper = soapXmlHelper;
     }
 
+    // 0. Service Hotline / Line Directory (Check Busy vs Available)
+    @GetMapping("/api/services/{id}/lines")
+    public ResponseEntity<Map<String, Object>> getServiceLines(@PathVariable("id") String id) {
+        return ResponseEntity.ok(Map.of(
+                "serviceId", id,
+                "lines", stateService.getServiceLines(id)
+        ));
+    }
+
+    @PostMapping("/api/services/{id}/lines/dial")
+    public ResponseEntity<Map<String, Object>> dialServiceLine(
+            @PathVariable("id") String id,
+            @RequestBody(required = false) Map<String, Object> body) {
+        String number = body != null && body.get("number") != null ? String.valueOf(body.get("number")) : "";
+        Map<String, Object> result = stateService.dialServiceLine(id, number);
+        if (!Boolean.TRUE.equals(result.get("found"))) {
+            return ResponseEntity.status(404).body(result);
+        }
+        if (Boolean.TRUE.equals(result.get("busy"))) {
+            return ResponseEntity.status(409).body(result);
+        }
+        return ResponseEntity.ok(result);
+    }
+
+    @PostMapping("/api/services/{id}/lines/toggle")
+    public ResponseEntity<Map<String, Object>> toggleServiceLine(
+            @PathVariable("id") String id,
+            @RequestBody(required = false) Map<String, Object> body) {
+        String number = body != null && body.get("number") != null ? String.valueOf(body.get("number")) : "";
+        return ResponseEntity.ok(Map.of(
+                "serviceId", id,
+                "lines", stateService.toggleServiceLineBusy(id, number)
+        ));
+    }
+
     // 1. Auth Service (Shared Infrastructure Service)
     @PostMapping("/services/auth/v1/token")
     public ResponseEntity<String> issueToken(

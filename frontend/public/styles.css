@@ -2162,6 +2162,129 @@ input:focus, select:focus { outline: none; border-color: var(--primary); box-sha
 .wf-split-grid {
   align-items: stretch;
 }
+#customer-catalog-card .card-header > div:first-child,
+#order-ledger-card .card-header > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
+#customer-catalog-card .card-header > .badge,
+#order-ledger-card .card-header > .badge {
+  flex-shrink: 0;
+}
+.catalog-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.catalog-item {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: var(--surface-alt);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  transition: border-color 0.16s ease, transform 0.14s ease;
+}
+.catalog-item:hover {
+  border-color: var(--primary-border);
+  transform: translateY(-1px);
+}
+.catalog-item.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+.catalog-item-meta {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.catalog-price {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--accent);
+}
+.ship-estimator-box {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 13px 14px;
+  background: var(--surface-alt);
+}
+.ship-estimator-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+
+/* ==================== INPUT RULES & SERVICE HOTLINE DIALER MODAL ==================== */
+.input-rules-box {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text-soft);
+  line-height: 1.55;
+}
+.input-rules-box strong {
+  color: var(--text);
+}
+.input-rules-list {
+  margin: 4px 0 0 16px;
+  padding: 0;
+}
+.input-rules-list li {
+  margin-bottom: 2px;
+}
+
+.call-lines-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.call-line-card {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: var(--surface-alt);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.call-line-card.line-free {
+  border-color: rgba(16, 185, 129, 0.35);
+}
+.call-line-card.line-busy {
+  border-color: rgba(239, 68, 68, 0.35);
+}
+.call-line-number {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--primary);
+}
+.call-line-meta {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.call-status-busy {
+  border-color: rgba(239, 68, 68, 0.5) !important;
+  background: rgba(239, 68, 68, 0.1) !important;
+}
+.call-status-ok {
+  border-color: rgba(16, 185, 129, 0.5) !important;
+  background: rgba(16, 185, 129, 0.1) !important;
+}
 .wf-preset-bar {
   display: flex;
   align-items: center;

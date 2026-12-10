@@ -77,8 +77,8 @@
               <span class="role-check">✓</span>
             </div>
             <strong>Ứng dụng Khách</strong>
-            <span>Gọi Thanh toán, Vận chuyển, Thông báo đa kênh &amp; điều phối Đặt hàng Saga.</span>
-            <div class="role-chips-mini"><span>REST/SOAP</span><span>Workflow</span><span>Biên lai</span></div>
+            <span>Đặt hàng trực tuyến, ước tính phí giao nhận, thanh toán &amp; theo dõi biên lai cá nhân.</span>
+            <div class="role-chips-mini"><span>Dịch vụ</span><span>Mua sắm</span><span>Biên lai</span></div>
           </button>
 
           <button type="button" class="role-card" data-auth-role="GOVERNANCE">
@@ -360,8 +360,8 @@
           <span class="nav-role">Client</span>
         </button>
         <button class="nav-item" data-tab="workflow" data-roles="CONSUMER">
-          <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="6" r="3"/><circle cx="19" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><path d="M7.5 7.5 10.5 16M16.5 7.5 13.5 16"/></svg></span>
-          <span class="nav-text">Đặt hàng &amp; Điều phối</span>
+          <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span>
+          <span class="nav-text">Đặt hàng &amp; Mua sắm</span>
           <span class="nav-badge" id="tab-badge-orders">0</span>
         </button>
         <button class="nav-item" data-tab="consumer-receipts" data-roles="CONSUMER">
@@ -985,15 +985,15 @@
             <div class="card">
               <div class="card-header">
                 <div>
-                  <h2>Service Consumer — Bind &amp; Execute</h2>
-                  <p class="card-desc">Gọi đơn lẻ, kiểm thử đa kênh hoặc so sánh trực tiếp JSON vs SOAP/XML.</p>
+                  <h2>Sử dụng &amp; Gọi Dịch vụ</h2>
+                  <p class="card-desc">Chọn dịch vụ, nhập thông tin yêu cầu và xem kết quả phản hồi theo chuẩn JSON hoặc SOAP/XML.</p>
                 </div>
-                <span class="badge badge-purple">Find → Bind → Execute</span>
+                <span class="badge badge-purple">Kết nối Dịch vụ</span>
               </div>
 
               <div class="consumer-toolbar">
                 <div class="form-row">
-                  <label>Kênh ứng dụng (Tái sử dụng đa nền tảng):</label>
+                  <label>Thiết bị / Kênh truy cập:</label>
                   <select id="consumer-channel">
                     <option value="Web Portal (React/HTML)">Web Portal (Trình duyệt)</option>
                     <option value="Mobile App (iOS/Android)">Mobile App (Di động)</option>
@@ -1001,7 +1001,7 @@
                   </select>
                 </div>
                 <div class="form-row">
-                  <label>Định dạng thông điệp (Tính liên thông):</label>
+                  <label>Định dạng dữ liệu:</label>
                   <select id="consumer-format">
                     <option value="json">REST / JSON</option>
                     <option value="xml">SOAP / XML Envelope</option>
@@ -1010,17 +1010,17 @@
               </div>
 
               <div class="consumer-step-box">
-                <div class="step-label">Bước 1 &amp; 2: Chọn dịch vụ từ Registry &amp; Bind Endpoint</div>
+                <div class="step-label">Chọn Dịch vụ Cần Sử Dụng</div>
                 <div class="bind-row">
                   <select id="consumer-service-select"></select>
-                  <button class="btn btn-secondary" id="btn-consumer-bind">Find &amp; Bind</button>
+                  <button class="btn btn-secondary" id="btn-consumer-bind">Kết nối dịch vụ</button>
                 </div>
                 <div id="bound-endpoint-info" class="bound-info"></div>
               </div>
 
               <div class="auth-helper-box">
                 <div class="auth-token-text">
-                  <strong>Bearer Token:</strong>
+                  <strong>Phiên xác thực (Token):</strong>
                   <code id="consumer-token-display">Chưa có token</code>
                 </div>
                 <div class="btn-group">
@@ -1033,22 +1033,18 @@
 
               <div class="consumer-step-box">
                 <div class="step-label-row">
-                  <div class="step-label">Bước 3: Tham số &amp; Thực thi dịch vụ</div>
-                  <div class="btn-group" id="consumer-presets-bar">
-                    <button type="button" class="btn btn-xs btn-outline" id="btn-consumer-sample-ok" title="Điền nhanh bộ tham số chuẩn hợp lệ">Dữ liệu hợp lệ</button>
-                    <button type="button" class="btn btn-xs btn-outline" id="btn-consumer-sample-err" title="Điền dữ liệu sai/thiếu để kiểm tra mã lỗi HTTP">Mẫu gây lỗi</button>
-                  </div>
+                  <div class="step-label">Thông tin Gửi yêu cầu</div>
                 </div>
                 <div id="consumer-dynamic-form"></div>
                 <div class="exec-actions mt-12">
                   <button class="btn btn-accent flex-1" id="btn-consumer-execute">Gọi dịch vụ</button>
-                  <button class="btn btn-outline" id="btn-multichannel-test" title="Gọi đồng thời Web, Mobile và Desktop">Test 3 kênh</button>
-                  <button class="btn btn-outline" id="btn-compare-protocols" title="So sánh REST/JSON và SOAP/XML song song">JSON vs SOAP</button>
+                  <button class="btn btn-outline" id="btn-multichannel-test" title="Thử gửi đồng thời qua Web, Mobile và Desktop">Thử 3 kênh</button>
+                  <button class="btn btn-outline" id="btn-compare-protocols" title="So sánh phản hồi JSON và SOAP/XML song song">So sánh JSON / XML</button>
                 </div>
               </div>
 
               <div class="history-box">
-                <div class="history-label">Lịch sử gọi gần đây (nhấn để chạy lại):</div>
+                <div class="history-label">Yêu cầu gần đây (nhấn để điền lại):</div>
                 <div id="consumer-history-bar" class="history-chips">
                   <span class="muted">Chưa có yêu cầu nào.</span>
                 </div>
@@ -1106,96 +1102,72 @@
                 </div>
                 <button type="button" class="btn btn-xs btn-outline" id="btn-copy-resp">Sao chép Response</button>
               </div>
-              <pre class="code-box code-lg" id="inspector-response">Nhấn "Gọi dịch vụ" để gửi thông điệp tới Spring Boot Backend và xem kết quả tại đây.</pre>
+              <pre class="code-box code-lg" id="inspector-response">Nhấn "Gọi dịch vụ", chọn một đầu số Không bận để gửi yêu cầu và xem kết quả phản hồi tại đây.</pre>
               <pre class="code-box code-lg hidden" id="inspector-resp-headers"></pre>
               <div class="visual-result hidden" id="inspector-resp-contract"></div>
             </div>
           </div>
         </section>
 
-        <!-- ==================== TAB 4B: WORKFLOW COMPOSER & ORDER LEDGER ==================== -->
+        <!-- ==================== TAB 4B: CUSTOMER PRODUCT STORE & ORDER LEDGER ==================== -->
         <section id="tab-workflow" class="tab-panel">
           <div class="grid-2 wf-split-grid">
-            <!-- Left: Custom SOA Workflow Composer -->
-            <div class="card" id="workflow-composer-card">
+            <!-- Left: Product Catalog & Shipping Fee Estimator -->
+            <div class="card" id="customer-catalog-card">
               <div class="card-header">
                 <div>
-                  <h2>Trình Điều phối Chuỗi Dịch vụ</h2>
-                  <p class="card-desc">Ghép nối linh hoạt các dịch vụ thành quy trình liên hoàn và lưu thật vào MySQL.</p>
+                  <h2>Danh mục Sản phẩm &amp; Ước tính Phí giao</h2>
+                  <p class="card-desc">Chọn nhanh sản phẩm đang có hàng và tính trước cước vận chuyển dự kiến theo khu vực.</p>
                 </div>
-                <span class="badge badge-blue">Orchestration</span>
+                <span class="badge badge-blue" id="catalog-count-badge">3 sản phẩm</span>
               </div>
 
-              <div class="wf-preset-bar">
-                <span class="wf-preset-label">Mẫu nhanh:</span>
-                <button type="button" class="btn btn-xs btn-outline" data-wf-preset="ecommerce">E-Commerce (4 bước)</button>
-                <button type="button" class="btn btn-xs btn-outline" data-wf-preset="weather-alert">Thời tiết + TB</button>
-                <button type="button" class="btn btn-xs btn-outline" data-wf-preset="saga-rollback">Saga Hoàn tiền</button>
-                <button type="button" class="btn btn-xs btn-outline" data-wf-preset="missing-auth">Thiếu Auth (401)</button>
-              </div>
+              <div id="consumer-catalog-grid" class="catalog-grid"></div>
 
-              <div class="wf-step-toggles mt-10" id="wf-step-toggles">
-                <label class="wf-chip"><input type="checkbox" value="auth" checked /> <span>1. Auth</span></label>
-                <label class="wf-chip"><input type="checkbox" value="payment" checked /> <span>2. Payment</span></label>
-                <label class="wf-chip"><input type="checkbox" value="shipping" checked /> <span>3. Shipping</span></label>
-                <label class="wf-chip"><input type="checkbox" value="weather" /> <span>4. Weather</span></label>
-                <label class="wf-chip"><input type="checkbox" value="student" /> <span>5. Profile</span></label>
-                <label class="wf-chip"><input type="checkbox" value="notification" checked /> <span>6. Notification</span></label>
-              </div>
+              <hr class="divider" />
 
-              <div class="form-grid mt-12">
-                <div class="form-row">
-                  <label for="wf-payment-method">Cổng thanh toán</label>
-                  <select id="wf-payment-method">
-                    <option value="VNPAY">VNPay QR</option>
-                    <option value="MOMO">Ví MoMo</option>
-                    <option value="VISA">Thẻ Visa</option>
-                  </select>
+              <div class="ship-estimator-box">
+                <div class="ship-estimator-head">
+                  <strong>Ước tính Phí Vận chuyển</strong>
+                  <span class="badge badge-purple">GHN · GHTK · Viettel Post</span>
                 </div>
-                <div class="form-row">
-                  <label for="wf-amount">Số tiền (VND)</label>
-                  <input type="number" id="wf-amount" value="450000" min="1000" step="1000" />
+                <div class="form-grid mt-10">
+                  <div class="form-row">
+                    <label for="ship-est-carrier">Đơn vị vận chuyển</label>
+                    <select id="ship-est-carrier">
+                      <option value="GHN">Giao Hàng Nhanh (GHN)</option>
+                      <option value="GHTK">Giao Hàng Tiết Kiệm (GHTK)</option>
+                      <option value="VIETTEL_POST">Viettel Post</option>
+                    </select>
+                  </div>
+                  <div class="form-row">
+                    <label for="ship-est-city">Tỉnh / Thành phố nhận</label>
+                    <select id="ship-est-city">
+                      <option value="Ha Noi">Hà Nội</option>
+                      <option value="TP.HCM">TP. Hồ Chí Minh</option>
+                      <option value="Da Nang">Đà Nẵng</option>
+                      <option value="Can Tho">Cần Thơ</option>
+                      <option value="Hai Phong">Hải Phòng</option>
+                    </select>
+                  </div>
+                  <div class="form-row full">
+                    <label for="ship-est-weight">Khối lượng kiện hàng dự kiến (kg)</label>
+                    <input type="number" id="ship-est-weight" value="1.5" min="0.5" max="50" step="0.5" />
+                  </div>
                 </div>
-                <div class="form-row">
-                  <label for="wf-carrier">Đơn vị vận chuyển</label>
-                  <select id="wf-carrier">
-                    <option value="GHN">Giao Hàng Nhanh (GHN)</option>
-                    <option value="GHTK">GHTK</option>
-                    <option value="VIETTEL_POST">Viettel Post</option>
-                  </select>
+                <div class="mt-10" style="display:flex;justify-content:flex-end">
+                  <button type="button" class="btn btn-secondary" id="btn-calc-shipping-quote">Tính cước &amp; Thời gian giao</button>
                 </div>
-                <div class="form-row">
-                  <label for="wf-city">Thành phố</label>
-                  <select id="wf-city">
-                    <option value="Ha Noi">Hà Nội</option>
-                    <option value="TP.HCM">TP. Hồ Chí Minh</option>
-                    <option value="Da Nang">Đà Nẵng</option>
-                    <option value="InvalidCity">InvalidCity (Test lỗi Saga 404)</option>
-                  </select>
-                </div>
-                <div class="form-row full">
-                  <label for="wf-recipient">Email nhận thông báo</label>
-                  <input type="text" id="wf-recipient" value="khachhang@example.com" />
-                </div>
+                <div id="shipping-quote-result" class="visual-result hidden"></div>
               </div>
-
-              <div class="wf-action-footer mt-12">
-                <label class="switch-label">
-                  <input type="checkbox" class="toggle-input" id="wf-enable-saga" checked />
-                  <span class="toggle-track"></span>
-                  <span>Bật <strong>Saga Rollback</strong> (Hoàn tiền khi bước sau lỗi)</span>
-                </label>
-                <button type="button" class="btn btn-primary" id="btn-run-workflow">▶ Chạy Chuỗi Điều phối</button>
-              </div>
-              <div id="workflow-results" class="visual-result hidden"></div>
             </div>
 
             <!-- Right: Direct Order Checkout + Order Ledger -->
             <div class="card" id="order-ledger-card">
               <div class="card-header">
                 <div>
-                  <h2>Đặt hàng Tổng hợp &amp; Sổ Đơn hàng</h2>
-                  <p class="card-desc">Thực thi trực tiếp <code>order-composite-service</code> (4 bước Saga) và quản lý đơn hàng trên MySQL.</p>
+                  <h2>Đặt hàng Nhanh &amp; Sổ Đơn hàng</h2>
+                  <p class="card-desc">Chọn sản phẩm, nhập địa chỉ nhận hàng để tạo đơn mới và theo dõi trạng thái xử lý đơn hàng.</p>
                 </div>
                 <span class="badge badge-purple" id="orders-count-badge">0 đơn</span>
               </div>
@@ -1203,7 +1175,7 @@
               <form id="form-direct-order" class="direct-order-box">
                 <div class="form-grid">
                   <div class="form-row">
-                    <label for="direct-order-product">Sản phẩm từ Kho MySQL</label>
+                    <label for="direct-order-product">Sản phẩm muốn mua</label>
                     <select id="direct-order-product"></select>
                   </div>
                   <div class="form-row">
@@ -1220,18 +1192,22 @@
                     <span class="muted">Tạm tính:</span>
                     <strong id="direct-order-estimate">—</strong>
                   </div>
-                  <button type="submit" class="btn btn-accent" id="btn-place-direct-order">Đặt hàng ngay (4 bước Saga)</button>
+                  <button type="submit" class="btn btn-accent" id="btn-place-direct-order">Đặt hàng ngay</button>
                 </div>
               </form>
 
               <div id="direct-order-result" class="visual-result hidden"></div>
 
               <div class="ledger-section-head">
-                <span>Đơn hàng đã lưu trên MySQL</span>
-                <span class="muted" style="font-size:11.5px">Hỗ trợ Hóa đơn · Vận đơn · Hoàn kho</span>
+                <span>Danh sách đơn hàng của bạn</span>
+                <div class="filter-pills" id="orders-status-filter">
+                  <button type="button" class="filter-pill active" data-order-filter="ALL">Tất cả</button>
+                  <button type="button" class="filter-pill" data-order-filter="COMPLETED">Hoàn tất</button>
+                  <button type="button" class="filter-pill" data-order-filter="REFUNDED">Đã hoàn tiền</button>
+                </div>
               </div>
               <div id="orders-ledger-list" class="orders-list">
-                <div class="empty-ledger-box">Chưa có đơn hàng nào. Chọn sản phẩm phía trên và nhấn <strong>Đặt hàng ngay</strong> để tạo đơn qua Saga Orchestrator.</div>
+                <div class="empty-ledger-box">Chưa có đơn hàng nào. Chọn sản phẩm phía trên và nhấn <strong>Đặt hàng ngay</strong> để tạo đơn hàng mới.</div>
               </div>
             </div>
           </div>
@@ -1575,21 +1551,17 @@
         <!-- ==================== TAB 8: CONSUMER RECEIPTS & TRACKING (CONSUMER ONLY) ==================== -->
         <section id="tab-consumer-receipts" class="tab-panel">
           <div class="card">
-            <div class="card-header">
-              <div>
-                <h2>Biên lai Thanh toán, Vận đơn &amp; Thông báo của tôi</h2>
-                <p class="card-desc">Theo dõi giao dịch bạn đã thực hiện ở Consumer hoặc luồng Đặt hàng mà không cần truy cập CSDL quản trị.</p>
+            <div class="card-header" style="align-items:center;margin-bottom:12px">
+              <div class="filter-pills" id="receipts-type-filter">
+                <button type="button" class="filter-pill active" data-rec-filter="ALL">Tất cả giao dịch</button>
+                <button type="button" class="filter-pill" data-rec-filter="PAYMENTS">Chỉ Thanh toán</button>
+                <button type="button" class="filter-pill" data-rec-filter="SHIPMENTS">Chỉ Vận đơn</button>
+                <button type="button" class="filter-pill" data-rec-filter="NOTIFICATIONS">Chỉ Thông báo</button>
               </div>
               <div class="btn-group">
                 <input type="text" id="receipts-search-input" class="input-sm" placeholder="Tìm mã GD, vận đơn, người nhận..." />
                 <button type="button" class="btn btn-sm btn-outline" id="btn-receipts-refresh">↻ Làm mới</button>
               </div>
-            </div>
-            <div class="filter-pills mb-10" id="receipts-type-filter">
-              <button type="button" class="filter-pill active" data-rec-filter="ALL">Tất cả giao dịch</button>
-              <button type="button" class="filter-pill" data-rec-filter="PAYMENTS">Chỉ Thanh toán</button>
-              <button type="button" class="filter-pill" data-rec-filter="SHIPMENTS">Chỉ Vận đơn</button>
-              <button type="button" class="filter-pill" data-rec-filter="NOTIFICATIONS">Chỉ Thông báo</button>
             </div>
             <div class="db-metrics-grid" id="consumer-receipts-kpis"></div>
           </div>
@@ -1600,7 +1572,6 @@
                 <div>
                   <h2>Biên lai Thanh toán (VNPay / MoMo / Visa)</h2>
                 </div>
-                <span class="badge badge-green">MySQL Sync</span>
               </div>
               <div id="consumer-payments-list" class="orders-list"></div>
             </div>
@@ -1610,7 +1581,7 @@
                 <div>
                   <h2>Hành trình Vận đơn &amp; Thông báo gần đây</h2>
                 </div>
-                <span class="badge badge-purple">GHN / GHTK / Email</span>
+                <span class="badge badge-purple">Theo dõi giao nhận</span>
               </div>
               <div id="consumer-ship-notify-list" class="orders-list"></div>
             </div>
@@ -1839,6 +1810,26 @@
           <button type="button" id="btn-svc-modal-contract" class="btn btn-secondary">Hợp đồng &amp; WSDL</button>
           <button type="button" id="btn-svc-modal-provider" class="btn btn-outline">Vận hành Provider</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Service Hotline / Dialer Modal -->
+  <div id="service-call-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="call-modal-title">
+    <div class="modal-card modal-md">
+      <div class="modal-header">
+        <div>
+          <h3 id="call-modal-title">Chọn Đầu số / Đường dây Gọi Dịch vụ</h3>
+          <div id="call-modal-sub" class="muted">Chọn một đầu số sẵn sàng (Không bận) để kết nối và gửi yêu cầu</div>
+        </div>
+        <div class="btn-group">
+          <button id="btn-refresh-call-lines" type="button" class="btn btn-sm btn-outline">↻ Làm mới</button>
+          <button id="btn-close-call-modal" type="button" class="btn btn-sm btn-outline">✕ Đóng</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div id="call-modal-status" class="visual-result hidden mb-10"></div>
+        <div id="call-modal-lines-list" class="call-lines-list"></div>
       </div>
     </div>
   </div>

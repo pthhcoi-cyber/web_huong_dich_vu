@@ -57,6 +57,7 @@ public class SoaStateService {
     private final Map<String, String> studioSessions = new ConcurrentHashMap<>();
     private final Map<String, CircuitBreakerState> circuitBreakers = new ConcurrentHashMap<>();
     private final Map<String, CachedServiceResponse> responseCache = new ConcurrentHashMap<>();
+    private final Map<String, List<ServiceLine>> serviceLines = new ConcurrentHashMap<>();
     private final AtomicLong cacheHits = new AtomicLong(0);
     private final AtomicLong cacheMisses = new AtomicLong(0);
     private final Deque<Long> rateLimitWindow = new ArrayDeque<>();
@@ -992,6 +993,96 @@ public class SoaStateService {
     }
 
     public record CachedServiceResponse(String body, String contentType, String protocolHeader, long cachedAtMs) {}
+
+    // ==================== SERVICE HOTLINE DIRECTORY (BUSY / AVAILABLE) ====================
+
+    private static final class ServiceLine {
+        final String number;
+        final String label;
+        final String region;
+        boolean busy;
+
+        ServiceLine(String number, String label, String region, boolean busy) {
+            this.number = number;
+            this.label = label;
+            this.region = region;
+            this.busy = busy;
+        }
+
+        Map<String, Object> toMap() {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("number", number);
+            m.put("label", label);
+            m.put("region", region);
+            m.put("busy", busy);
+            m.put("statusText", busy ? "Đang bận" : "Không bận");
+            return m;
+        }
+    }
+
+    private List<ServiceLine> ensureServiceLines(String serviceId) {
+        String sid = (serviceId == null || serviceId.isBlank()) ? "default-service" : serviceId.trim();
+        return serviceLines.computeIfAbsent(sid, k -> {
+            String basePrefix = switch (k) {
+                case "auth-service" -> "1900 100";
+                case "student-service" -> "1900 200";
+                case "weather-service" -> "1900 300";
+                case "payment-service" -> "1900 400";
+                case "notification-service" -> "1900 500";
+                case "shipping-service" -> "1900 600";
+                case "order-composite-service" -> "1900 700";
+                default -> "1900 800";
+            };
+            String svcLabel = switch (k) {
+                case "auth-service" -> "Tổng đài Xác thực";
+                case "student-service" -> "Tổng đài Tra cứu Hồ sơ";
+                case "weather-service" -> "Trạm Dự báo Thời tiết";
+                case "payment-service" -> "Cổng Thanh toán";
+                case "notification-service" -> "Trung tâm Thông báo";
+                case "shipping-service" -> "Điều phối Vận chuyển";
+                case "order-composite-service" -> "Tổng đài Đặt hàng";
+                default -> "Đầu số Dịch vụ";
+            };
+            List<ServiceLine> list = new ArrayList<>();
+            list.add(new ServiceLine(basePrefix + "1", svcLabel + " - Kênh chính", "Hà Nội", false));
+            list.add(new ServiceLine(basePrefix + "2", svcLabel + " - Kênh cao điểm", "TP.HCM", true));
+            list.add(new ServiceLine(basePrefix + "3", svcLabel + " - Kênh dự phòng", "Đà Nẵng", false));
+            list.add(new ServiceLine(basePrefix + "4", svcLabel + " - Kênh bảo trì", "Cần Thơ", true));
+            return list;
+        });
+    }
+
+    public synchronized List<Map<String, Object>> getServiceLines(String serviceId) {
+        return ensureServiceLines(serviceId).stream().map(ServiceLine::toMap).toList();
+    }
+
+    public synchronized Map<String, Object> dialServiceLine(String serviceId, String number) {
+        String num = number == null ? "" : number.trim();
+        List<ServiceLine> lines = ensureServiceLines(serviceId);
+        for (ServiceLine line : lines) {
+            if (line.number.equalsIgnoreCase(num)) {
+                Map<String, Object> res = new LinkedHashMap<>(line.toMap());
+                res.put("found", true);
+                res.put("connected", !line.busy);
+                res.put("message", line.busy
+                        ? "Số " + line.number + " (" + line.label + ") hiện ĐANG BẬN. Vui lòng chọn số khác!"
+                        : "Số " + line.number + " (" + line.label + ") KHÔNG BẬN — Kết nối thành công!");
+                return res;
+            }
+        }
+        return Map.of("found", false, "connected", false, "busy", false, "error", "Không tìm thấy đầu số " + num);
+    }
+
+    public synchronized List<Map<String, Object>> toggleServiceLineBusy(String serviceId, String number) {
+        String num = number == null ? "" : number.trim();
+        for (ServiceLine line : ensureServiceLines(serviceId)) {
+            if (line.number.equalsIgnoreCase(num)) {
+                line.busy = !line.busy;
+                break;
+            }
+        }
+        return getServiceLines(serviceId);
+    }
 
     public AuthCheckResult verifyBearerToken(String authHeader) {
         if (!providerConfig.isAuthEnforced()) {
