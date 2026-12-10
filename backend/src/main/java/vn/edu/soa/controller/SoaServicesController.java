@@ -145,7 +145,7 @@ public class SoaServicesController {
         String protocol = protocolLabel(format);
         String consumerChannel = nonEmptyHeader(request, "X-Consumer-Channel", "Web Portal");
 
-        ResponseEntity<String> policyBlocked = applyGatewayPolicies("Student Service v1", consumerChannel, protocol, format, "StudentLookup", startMs);
+        ResponseEntity<String> policyBlocked = checkGatewayGuards("Student Service v1", consumerChannel, protocol, format, "StudentLookup", startMs);
         if (policyBlocked != null) {
             return policyBlocked;
         }
@@ -190,6 +190,13 @@ public class SoaServicesController {
             );
         }
 
+        String cacheKey = "student-service:v1:" + format + ":" + sid;
+        ResponseEntity<String> cached = tryServeFromCache(cacheKey, "Student Service (/services/student/v1/lookup)", "student-service", consumerChannel, protocol, payload, startMs);
+        if (cached != null) {
+            return cached;
+        }
+        applySimulatedLatency();
+
         StudentRecord record = stateService.getStudent(sid);
         if (record == null) {
             stateService.addTraceLog(
@@ -213,6 +220,7 @@ public class SoaServicesController {
 
         ProviderConfig cfg = stateService.snapshotProviderConfig();
         if (cfg.isStudentBreakingChange()) {
+            stateService.recordCircuitOutcome("student-service", false);
             Map<String, Object> brokenResp = new LinkedHashMap<>();
             brokenResp.put("maSinhVien", record.getStudentId());
             brokenResp.put("hoVaTen", record.getFullName());
@@ -245,6 +253,7 @@ public class SoaServicesController {
                 ? authCheck.warning()
                 : "Đã xác thực hợp lệ (" + authCheck.user().getUsername() + ")");
 
+        stateService.recordCircuitOutcome("student-service", true);
         stateService.addTraceLog(
                 "BIND_EXECUTE",
                 "Consumer (" + consumerChannel + ")",
@@ -256,7 +265,7 @@ public class SoaServicesController {
                 payload,
                 respData
         );
-        return soapXmlHelper.buildResponse(200, respData, format, "StudentLookup");
+        return cacheAndRespond(cacheKey, soapXmlHelper.buildResponse(200, respData, format, "StudentLookup"), cfg.isResponseCacheEnabled());
     }
 
     // 2b. Student Lookup Service (v2 - Side-by-side non-breaking version)
@@ -270,7 +279,7 @@ public class SoaServicesController {
         String protocol = protocolLabel(format);
         String consumerChannel = nonEmptyHeader(request, "X-Consumer-Channel", "Web Portal");
 
-        ResponseEntity<String> policyBlocked = applyGatewayPolicies("Student Service v2", consumerChannel, protocol, format, "StudentLookupV2", startMs);
+        ResponseEntity<String> policyBlocked = checkGatewayGuards("Student Service v2", consumerChannel, protocol, format, "StudentLookupV2", startMs);
         if (policyBlocked != null) {
             return policyBlocked;
         }
@@ -291,6 +300,13 @@ public class SoaServicesController {
         if (sid.isEmpty()) {
             return soapXmlHelper.buildResponse(400, ordered("code", "400 MISSING_ID", "error", "Thiếu mã sinh viên (studentId)"), format, "StudentLookupV2");
         }
+
+        String cacheKey = "student-service:v2:" + format + ":" + sid;
+        ResponseEntity<String> cached = tryServeFromCache(cacheKey, "Student Service (/services/student/v2/lookup)", "student-service", consumerChannel, protocol, payload, startMs);
+        if (cached != null) {
+            return cached;
+        }
+        applySimulatedLatency();
 
         StudentRecord record = stateService.getStudent(sid);
         if (record == null) {
@@ -319,7 +335,7 @@ public class SoaServicesController {
                 payload,
                 respData
         );
-        return soapXmlHelper.buildResponse(200, respData, format, "StudentLookupV2");
+        return cacheAndRespond(cacheKey, soapXmlHelper.buildResponse(200, respData, format, "StudentLookupV2"), cfg.isResponseCacheEnabled());
     }
 
     // 3. Weather Forecast Service (Location Transparency + Self-Healing Failover)
@@ -333,7 +349,7 @@ public class SoaServicesController {
         String protocol = protocolLabel(format);
         String consumerChannel = nonEmptyHeader(request, "X-Consumer-Channel", "Web Portal");
 
-        ResponseEntity<String> policyBlocked = applyGatewayPolicies("Weather Service", consumerChannel, protocol, format, "WeatherForecast", startMs);
+        ResponseEntity<String> policyBlocked = checkGatewayGuards("Weather Service", consumerChannel, protocol, format, "WeatherForecast", startMs);
         if (policyBlocked != null) {
             return policyBlocked;
         }
@@ -361,9 +377,17 @@ public class SoaServicesController {
             );
         }
 
+        String cacheKey = "weather-service:v1:" + format + ":" + weather.getCity().toLowerCase();
+        ResponseEntity<String> cached = tryServeFromCache(cacheKey, "Weather Service (Gateway Cache)", "weather-service", consumerChannel, protocol, payload, startMs);
+        if (cached != null) {
+            return cached;
+        }
+        applySimulatedLatency();
+
         ProviderConfig cfg = stateService.snapshotProviderConfig();
         if (!cfg.isWeatherPrimaryUp()) {
             if (cfg.isWeatherSelfHealing() && cfg.isWeatherBackupUp()) {
+                stateService.recordCircuitOutcome("weather-service", true);
                 Map<String, Object> data = weatherBaseMap(weather);
                 data.put("servedByNode", "Weather-Node-2 (Backup Replica)");
                 data.put("failoverTriggered", true);
@@ -383,6 +407,7 @@ public class SoaServicesController {
                 return soapXmlHelper.buildResponse(200, data, format, "WeatherForecast");
             }
 
+            stateService.recordCircuitOutcome("weather-service", false);
             Map<String, Object> timeoutErr = ordered(
                     "code", "504 GATEWAY_TIMEOUT",
                     "error", "Lỗi mất kết nối (Bảng 2.6): Weather-Node-1 không phản hồi và cơ chế dự phòng/tự phục hồi đang TẮT!"
@@ -401,6 +426,7 @@ public class SoaServicesController {
             return soapXmlHelper.buildResponse(504, timeoutErr, format, "WeatherForecast");
         }
 
+        stateService.recordCircuitOutcome("weather-service", true);
         Map<String, Object> respData = weatherBaseMap(weather);
         respData.put("servedByNode", "Weather-Node-1 (Primary)");
         respData.put("failoverTriggered", false);
@@ -417,7 +443,7 @@ public class SoaServicesController {
                 payload,
                 respData
         );
-        return soapXmlHelper.buildResponse(200, respData, format, "WeatherForecast");
+        return cacheAndRespond(cacheKey, soapXmlHelper.buildResponse(200, respData, format, "WeatherForecast"), cfg.isResponseCacheEnabled());
     }
 
     // 4. Composite Order Orchestrator Service (Inventory -> Payment -> Shipping + Compensation)
@@ -505,6 +531,7 @@ public class SoaServicesController {
                 return soapXmlHelper.buildResponse(409, outOfStock, format, "OrderCheckout");
 
             case "COMPENSATED":
+                stateService.recordCircuitOutcome("order-composite-service", false);
                 Map<String, Object> compResp = new LinkedHashMap<>();
                 compResp.put("code", "402 PAYMENT_FAILED_COMPENSATED");
                 compResp.put("orderStatus", "ROLLED_BACK_SAFELY");
@@ -525,6 +552,7 @@ public class SoaServicesController {
                 return soapXmlHelper.buildResponse(402, compResp, format, "OrderCheckout");
 
             case "PARTIAL_FAILURE":
+                stateService.recordCircuitOutcome("order-composite-service", false);
                 Map<String, Object> bugResp = new LinkedHashMap<>();
                 bugResp.put("code", "500 PARTIAL_TRANSACTION_INCONSISTENT");
                 bugResp.put("orderStatus", "INCONSISTENT_DATA");
@@ -545,6 +573,7 @@ public class SoaServicesController {
                 return soapXmlHelper.buildResponse(500, bugResp, format, "OrderCheckout");
 
             default:
+                stateService.recordCircuitOutcome("order-composite-service", true);
                 Map<String, Object> orderResp = new LinkedHashMap<>();
                 orderResp.put("orderId", result.orderId());
                 orderResp.put("status", "COMPLETED");
@@ -614,29 +643,28 @@ public class SoaServicesController {
 
         ProviderConfig cfg = stateService.snapshotProviderConfig();
         if (cfg.isOrderPaymentFail()) {
+            stateService.recordCircuitOutcome("payment-service", false);
             Map<String, Object> declined = ordered("code", "402 PAYMENT_DECLINED", "error", "Cổng thanh toán từ chối giao dịch (" + method + ")");
             stateService.addTraceLog("ERROR", "Consumer (" + consumerChannel + ")", "Payment Gateway (" + method + ")", protocol, 402,
                     System.currentTimeMillis() - startMs, "Giao dịch " + orderRef + " bị từ chối qua " + method, payload, declined);
             return soapXmlHelper.buildResponse(402, declined, format, "PaymentCharge");
         }
 
-        long feeVnd = Math.round(amountVnd * 0.005);
-        String txId = "TXN-" + Long.toHexString(System.currentTimeMillis()).toUpperCase();
-        String paidAt = Instant.now().toString();
-        stateService.savePaymentRecord(txId, orderRef, method, amountVnd, feeVnd, "PAID", paidAt);
+        stateService.recordCircuitOutcome("payment-service", true);
+        var savedPay = stateService.processDirectPayment(orderRef, method, amountVnd);
 
         Map<String, Object> resp = new LinkedHashMap<>();
-        resp.put("transactionId", txId);
-        resp.put("orderRef", orderRef);
-        resp.put("status", "PAID");
-        resp.put("method", method);
-        resp.put("amountVnd", amountVnd);
-        resp.put("feeVnd", feeVnd);
-        resp.put("gateway", method + " Gateway v1");
-        resp.put("paidAt", paidAt);
+        resp.put("transactionId", savedPay.getTransactionId());
+        resp.put("orderRef", savedPay.getOrderRef());
+        resp.put("status", savedPay.getStatus());
+        resp.put("method", savedPay.getMethod());
+        resp.put("amountVnd", savedPay.getAmountVnd());
+        resp.put("feeVnd", savedPay.getFeeVnd());
+        resp.put("gateway", savedPay.getMethod() + " Gateway v1");
+        resp.put("paidAt", savedPay.getPaidAt());
 
-        stateService.addTraceLog("BIND_EXECUTE", "Consumer (" + consumerChannel + ")", "Payment Gateway (" + method + ")", protocol, 200,
-                System.currentTimeMillis() - startMs, "Thanh toán " + amountVnd + "đ qua " + method + " thành công (" + txId + ")", payload, resp);
+        stateService.addTraceLog("BIND_EXECUTE", "Consumer (" + consumerChannel + ")", "Payment Gateway (" + savedPay.getMethod() + ")", protocol, 200,
+                System.currentTimeMillis() - startMs, "Thanh toán " + amountVnd + "đ qua " + savedPay.getMethod() + " thành công (" + savedPay.getTransactionId() + ")", payload, resp);
         return soapXmlHelper.buildResponse(200, resp, format, "PaymentCharge");
     }
 
@@ -743,21 +771,20 @@ public class SoaServicesController {
             return soapXmlHelper.buildResponse(400, ordered("code", "400 MISSING_RECIPIENT", "error", "Vui lòng nhập người nhận (recipient) và nội dung (message)"), format, "SendNotification");
         }
 
-        String msgId = "MSG-" + Long.toHexString(System.currentTimeMillis()).toUpperCase();
-        String deliveredAt = Instant.now().toString();
-        stateService.saveNotificationRecord(msgId, channel, recipient, title, message, "DELIVERED", deliveredAt);
+        stateService.recordCircuitOutcome("notification-service", true);
+        var savedMsg = stateService.sendAndSaveNotification(channel, recipient, title, message);
 
         Map<String, Object> resp = new LinkedHashMap<>();
-        resp.put("messageId", msgId);
-        resp.put("channel", channel);
-        resp.put("recipient", recipient);
-        resp.put("title", title);
-        resp.put("status", "DELIVERED");
-        resp.put("provider", "OmniNotify (" + channel + ")");
-        resp.put("deliveredAt", deliveredAt);
+        resp.put("messageId", savedMsg.getMessageId());
+        resp.put("channel", savedMsg.getChannel());
+        resp.put("recipient", savedMsg.getRecipient());
+        resp.put("title", savedMsg.getTitle());
+        resp.put("status", savedMsg.getStatus());
+        resp.put("provider", "OmniNotify (" + savedMsg.getChannel() + ")");
+        resp.put("deliveredAt", savedMsg.getDeliveredAt());
 
-        stateService.addTraceLog("BIND_EXECUTE", "Consumer (" + consumerChannel + ")", "Notification Hub (" + channel + ")", protocol, 200,
-                System.currentTimeMillis() - startMs, "Đã gửi " + channel + " tới " + recipient + " (" + msgId + ")", payload, resp);
+        stateService.addTraceLog("BIND_EXECUTE", "Consumer (" + consumerChannel + ")", "Notification Hub (" + savedMsg.getChannel() + ")", protocol, 200,
+                System.currentTimeMillis() - startMs, "Đã gửi " + savedMsg.getChannel() + " tới " + recipient + " (" + savedMsg.getMessageId() + ")", payload, resp);
         return soapXmlHelper.buildResponse(200, resp, format, "SendNotification");
     }
 
@@ -794,28 +821,20 @@ public class SoaServicesController {
             return soapXmlHelper.buildResponse(400, ordered("code", "400 INVALID_SHIPPING_REQUEST", "error", "Khối lượng hàng phải > 0 kg"), format, "ShippingQuote");
         }
 
-        long baseFee = switch (carrier) {
-            case "GHTK" -> 22_000L;
-            case "VIETTEL_POST" -> 28_000L;
-            default -> 25_000L;
-        };
-        long extraRegion = city.equalsIgnoreCase("Ha Noi") ? 0L : 12_000L;
-        long shippingFeeVnd = baseFee + extraRegion + Math.round(Math.max(0, weightKg - 1.0) * 8_000L);
-        int estimatedDays = city.equalsIgnoreCase("Ha Noi") ? 1 : (city.equalsIgnoreCase("Da Nang") ? 2 : 3);
-        String trackingCode = carrier + "-" + String.valueOf(System.currentTimeMillis()).substring(7);
-        stateService.saveShipmentRecord(trackingCode, carrier, city, weightKg, shippingFeeVnd, estimatedDays, "READY_FOR_PICKUP");
+        stateService.recordCircuitOutcome("shipping-service", true);
+        var savedShip = stateService.createAndSaveShipment(carrier, city, weightKg);
 
         Map<String, Object> resp = new LinkedHashMap<>();
-        resp.put("trackingCode", trackingCode);
-        resp.put("carrier", carrier);
-        resp.put("destinationCity", city);
-        resp.put("weightKg", weightKg);
-        resp.put("shippingFeeVnd", shippingFeeVnd);
-        resp.put("estimatedDays", estimatedDays);
-        resp.put("status", "READY_FOR_PICKUP");
+        resp.put("trackingCode", savedShip.getTrackingCode());
+        resp.put("carrier", savedShip.getCarrier());
+        resp.put("destinationCity", savedShip.getDestinationCity());
+        resp.put("weightKg", savedShip.getWeightKg());
+        resp.put("shippingFeeVnd", savedShip.getShippingFeeVnd());
+        resp.put("estimatedDays", savedShip.getEstimatedDays());
+        resp.put("status", savedShip.getStatus());
 
-        stateService.addTraceLog("BIND_EXECUTE", "Consumer (" + consumerChannel + ")", "Shipping Service (" + carrier + ")", protocol, 200,
-                System.currentTimeMillis() - startMs, "Báo giá & tạo vận đơn " + trackingCode + " đi " + city + " (" + shippingFeeVnd + "đ)", payload, resp);
+        stateService.addTraceLog("BIND_EXECUTE", "Consumer (" + consumerChannel + ")", "Shipping Service (" + savedShip.getCarrier() + ")", protocol, 200,
+                System.currentTimeMillis() - startMs, "Báo giá & tạo vận đơn " + savedShip.getTrackingCode() + " đi " + savedShip.getDestinationCity() + " (" + savedShip.getShippingFeeVnd() + "đ)", payload, resp);
         return soapXmlHelper.buildResponse(200, resp, format, "ShippingQuote");
     }
 
@@ -1031,6 +1050,18 @@ public class SoaServicesController {
         return soapXmlHelper.buildResponse(200, resp, format, "CustomService");
     }
 
+    private String resolveCircuitServiceId(String operationName) {
+        return switch (operationName) {
+            case "StudentLookup", "StudentLookupV2" -> "student-service";
+            case "WeatherForecast" -> "weather-service";
+            case "OrderCheckout" -> "order-composite-service";
+            case "PaymentCharge", "PaymentRefund" -> "payment-service";
+            case "SendNotification" -> "notification-service";
+            case "ShippingQuote" -> "shipping-service";
+            default -> null;
+        };
+    }
+
     private ResponseEntity<String> applyGatewayPolicies(
             String targetName,
             String consumerChannel,
@@ -1038,6 +1069,45 @@ public class SoaServicesController {
             String format,
             String operationName,
             long startMs) {
+        ResponseEntity<String> blocked = checkGatewayGuards(targetName, consumerChannel, protocol, format, operationName, startMs);
+        if (blocked != null) {
+            return blocked;
+        }
+        applySimulatedLatency();
+        return null;
+    }
+
+    private ResponseEntity<String> checkGatewayGuards(
+            String targetName,
+            String consumerChannel,
+            String protocol,
+            String format,
+            String operationName,
+            long startMs) {
+        String cbServiceId = resolveCircuitServiceId(operationName);
+        Map<String, Object> cbCheck = stateService.checkCircuitBeforeCall(cbServiceId);
+        if (!Boolean.TRUE.equals(cbCheck.get("allowed"))) {
+            long retryAfter = cbCheck.get("retryAfterSec") instanceof Number n ? n.longValue() : 15L;
+            Map<String, Object> openErr = new LinkedHashMap<>();
+            openErr.put("code", "503 CIRCUIT_OPEN");
+            openErr.put("circuitState", "OPEN");
+            openErr.put("serviceId", cbServiceId);
+            openErr.put("retryAfterSec", retryAfter);
+            openErr.put("error", "Circuit Breaker đang ngắt mạch (" + cbServiceId + ") sau "
+                    + cbCheck.get("failureCount") + " lỗi liên tiếp. Chặn gọi ngay (Fail-Fast), thử lại sau " + retryAfter + "s.");
+            stateService.addTraceLog(
+                    "ERROR",
+                    "Consumer (" + consumerChannel + ")",
+                    targetName + " (Circuit OPEN)",
+                    protocol,
+                    503,
+                    System.currentTimeMillis() - startMs,
+                    "Circuit Breaker OPEN: Chặn tức thì 503 SERVICE_UNAVAILABLE (" + cbServiceId + ")",
+                    Map.of("serviceId", cbServiceId),
+                    openErr
+            );
+            return soapXmlHelper.buildResponse(503, openErr, format, operationName);
+        }
         if (!stateService.allowServiceCallWithRateLimit()) {
             Map<String, Object> rateErr = ordered(
                     "code", "429 TOO_MANY_REQUESTS",
@@ -1056,6 +1126,10 @@ public class SoaServicesController {
             );
             return soapXmlHelper.buildResponse(429, rateErr, format, operationName);
         }
+        return null;
+    }
+
+    private void applySimulatedLatency() {
         int delayMs = stateService.snapshotProviderConfig().getSimulatedLatencyMs();
         if (delayMs > 0) {
             try {
@@ -1064,7 +1138,50 @@ public class SoaServicesController {
                 Thread.currentThread().interrupt();
             }
         }
-        return null;
+    }
+
+    private ResponseEntity<String> tryServeFromCache(
+            String cacheKey,
+            String targetName,
+            String serviceId,
+            String consumerChannel,
+            String protocol,
+            Map<String, Object> payload,
+            long startMs) {
+        SoaStateService.CachedServiceResponse hit = stateService.getCachedResponse(cacheKey);
+        if (hit == null) {
+            return null;
+        }
+        stateService.recordCircuitOutcome(serviceId, true);
+        stateService.addTraceLog(
+                "BIND_EXECUTE",
+                "Consumer (" + consumerChannel + ")",
+                targetName,
+                protocol,
+                200,
+                Math.max(1L, System.currentTimeMillis() - startMs),
+                "[Cache HIT] Phục vụ tức thì từ Gateway Cache cho " + serviceId,
+                payload,
+                Map.of("cache", "HIT", "cacheKey", cacheKey)
+        );
+        return ResponseEntity.status(200)
+                .header("Content-Type", hit.contentType())
+                .header("X-SOA-Protocol", hit.protocolHeader())
+                .header("X-SOA-Cache", "HIT")
+                .body(hit.body());
+    }
+
+    private ResponseEntity<String> cacheAndRespond(String cacheKey, ResponseEntity<String> response, boolean cacheEnabled) {
+        String body = response.getBody();
+        String cType = response.getHeaders().getFirst("Content-Type");
+        String proto = response.getHeaders().getFirst("X-SOA-Protocol");
+        if (cacheEnabled && response.getStatusCode().value() == 200 && body != null) {
+            stateService.putCachedResponse(cacheKey, body, cType != null ? cType : "application/json; charset=utf-8", proto != null ? proto : "REST/JSON");
+        }
+        return ResponseEntity.status(response.getStatusCode())
+                .headers(response.getHeaders())
+                .header("X-SOA-Cache", cacheEnabled ? "MISS" : "BYPASS")
+                .body(body);
     }
 
     private Map<String, Object> weatherBaseMap(WeatherInfo w) {

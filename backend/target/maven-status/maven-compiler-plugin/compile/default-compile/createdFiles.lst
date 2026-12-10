@@ -16,8 +16,10 @@ vn\edu\soa\controller\AuthController.class
 vn\edu\soa\service\SoaStateService$RegisterResult.class
 vn\edu\soa\repository\ServiceRegistryRepository.class
 vn\edu\soa\repository\UserRepository.class
+vn\edu\soa\service\SoaStateService$CachedServiceResponse.class
 vn\edu\soa\controller\LogsController.class
 vn\edu\soa\model\ServiceMetadata.class
+vn\edu\soa\service\SoaStateService$CircuitBreakerState.class
 vn\edu\soa\entity\NotificationEntity.class
 vn\edu\soa\model\TraceLogEntry.class
 vn\edu\soa\entity\TraceLogEntity.class

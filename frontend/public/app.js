@@ -128,6 +128,8 @@
     inventory: [],
     orders: [],
     serviceStats: {},
+    circuitBreakers: [],
+    cacheStats: null,
     activeTokensCount: 0,
     dbSummary: null,
     analytics: null,
@@ -390,6 +392,8 @@
       state.inventory = provRes.data.inventory || [];
       state.orders = provRes.data.orders || [];
       state.serviceStats = provRes.data.serviceStats || {};
+      state.circuitBreakers = provRes.data.circuitBreakers || [];
+      state.cacheStats = provRes.data.cacheStats || null;
       state.activeTokensCount = provRes.data.activeTokensCount ?? 0;
     }
     if (logsRes.ok) {
@@ -1015,6 +1019,10 @@
     document.getElementById('chk-order-pay-fail').checked = Boolean(cfg.orderPaymentFail);
     document.getElementById('chk-order-comp').checked = Boolean(cfg.orderEnableCompensation);
     document.getElementById('chk-rate-limit').checked = Boolean(cfg.rateLimitEnabled);
+    const cbChk = document.getElementById('chk-circuit-breaker');
+    if (cbChk) cbChk.checked = Boolean(cfg.circuitBreakerEnabled);
+    const cacheChk = document.getElementById('chk-cache-enabled');
+    if (cacheChk) cacheChk.checked = Boolean(cfg.responseCacheEnabled);
     document.getElementById('provider-token-count').textContent = String(state.activeTokensCount);
 
     const activeLatency = Number(cfg.simulatedLatencyMs || 0);
@@ -1072,6 +1080,10 @@
     updateProviderConfig({ orderEnableCompensation: e.target.checked }));
   document.getElementById('chk-rate-limit').addEventListener('change', (e) =>
     updateProviderConfig({ rateLimitEnabled: e.target.checked }, e.target.checked ? 'Đã bật Rate Limit (5 req/10s)' : 'Đã tắt Rate Limit'));
+  document.getElementById('chk-circuit-breaker')?.addEventListener('change', (e) =>
+    updateProviderConfig({ circuitBreakerEnabled: e.target.checked }, e.target.checked ? 'Đã bật Circuit Breaker (3 lỗi → OPEN 503)' : 'Đã tắt Circuit Breaker'));
+  document.getElementById('chk-cache-enabled')?.addEventListener('change', (e) =>
+    updateProviderConfig({ responseCacheEnabled: e.target.checked }, e.target.checked ? 'Đã bật Gateway Cache (TTL 30s)' : 'Đã tắt Gateway Cache'));
 
   document.getElementById('latency-preset-group').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-latency]');
@@ -1245,6 +1257,8 @@
 
     document.getElementById('btn-contract-json').className =
       'btn btn-xs ' + (state.contractMode === 'json' ? 'btn-active-choice' : 'btn-outline');
+    document.getElementById('btn-contract-openapi').className =
+      'btn btn-xs ' + (state.contractMode === 'openapi' ? 'btn-active-choice' : 'btn-outline');
     document.getElementById('btn-contract-wsdl').className =
       'btn btn-xs ' + (state.contractMode === 'wsdl' ? 'btn-active-choice' : 'btn-outline');
 
@@ -1253,6 +1267,11 @@
       document.getElementById('contract-json-view').textContent = res && res.ok
         ? await res.text()
         : 'Không tải được WSDL từ Spring Boot Registry.';
+    } else if (state.contractMode === 'openapi') {
+      const res = await apiJson(`/api/registry/openapi/${encodeURIComponent(svc.id)}`);
+      document.getElementById('contract-json-view').textContent = res.ok && res.data
+        ? JSON.stringify(res.data, null, 2)
+        : 'Không tải được OpenAPI 3.0 từ Spring Boot Registry.';
     } else {
       document.getElementById('contract-json-view').textContent = JSON.stringify(
         {
@@ -1332,6 +1351,11 @@
     if (state.selectedContractId) showContractDetails(state.selectedContractId);
   });
 
+  document.getElementById('btn-contract-openapi')?.addEventListener('click', () => {
+    state.contractMode = 'openapi';
+    if (state.selectedContractId) showContractDetails(state.selectedContractId);
+  });
+
   document.getElementById('btn-contract-wsdl').addEventListener('click', () => {
     state.contractMode = 'wsdl';
     if (state.selectedContractId) showContractDetails(state.selectedContractId);
@@ -1370,12 +1394,34 @@
 
   document.getElementById('btn-registry-probe').addEventListener('click', async () => {
     const t0 = performance.now();
-    const res = await apiJson('/api/provider/health');
+    const res = await apiJson('/api/registry/probe');
     const rtt = Math.round(performance.now() - t0);
     await refreshAll();
-    if (res.ok) {
-      const upCount = state.services.filter((s) => s.registered && s.status === 'UP').length;
-      showToast(`Health Probe OK (${rtt}ms) · ${upCount}/${state.services.length} dịch vụ UP`, 'success');
+    const card = document.getElementById('registry-probe-result');
+    if (res.ok && res.data) {
+      const d = res.data;
+      const checks = Array.isArray(d.checks) ? d.checks : [];
+      if (card) {
+        card.innerHTML = `
+          <div class="visual-result-header">
+            <strong>Kết quả Health Probe Danh mục (${rtt}ms)</strong>
+            <div class="btn-group">
+              <span class="badge badge-green">${d.healthy}/${d.total} Khỏe mạnh</span>
+              ${d.degraded > 0 ? `<span class="badge badge-red">${d.degraded} Cảnh báo/Lỗi</span>` : ''}
+            </div>
+          </div>
+          <div class="visual-kv-grid">
+            ${checks.map((c) => `
+              <div class="visual-kv">
+                <div class="visual-kv-label"><code>${escapeHtml(c.id)}</code></div>
+                <div class="visual-kv-val">
+                  <span class="badge ${c.healthy ? 'badge-green' : 'badge-red'}">${escapeHtml(c.status)}${c.staleEndpoint ? ' · STALE' : ''}</span>
+                </div>
+              </div>`).join('')}
+          </div>`;
+        card.classList.remove('hidden');
+      }
+      showToast(`Health Probe (${rtt}ms): ${d.healthy}/${d.total} dịch vụ khỏe mạnh`, d.degraded > 0 ? 'warn' : 'success');
     } else {
       showToast('Health Probe thất bại: Backend không phản hồi.', 'error');
     }
@@ -1743,6 +1789,20 @@ ${fields}
     if (!parsedJson || typeof parsedJson !== 'object') {
       card.classList.add('hidden');
       card.innerHTML = '';
+      return;
+    }
+
+    if (status === 503 || parsedJson.code === '503 CIRCUIT_OPEN') {
+      card.innerHTML = `
+        <div class="visual-result-header">
+          <div>
+            <strong>Ngắt mạch bảo vệ tức thì (503 CIRCUIT_OPEN · Fail-Fast)</strong>
+            <div class="muted">${escapeHtml(parsedJson.error || 'Dịch vụ tạm ngắt mạch do lỗi liên tiếp.')}</div>
+          </div>
+          <span class="badge badge-red">OPEN · Thử lại sau ${escapeHtml(String(parsedJson.retryAfterSec ?? 15))}s</span>
+        </div>
+      `;
+      card.classList.remove('hidden');
       return;
     }
 
@@ -2169,11 +2229,14 @@ ${fields}
 
     const slaOk = elapsed <= 150;
     const byteSize = new Blob([rawResp]).size;
+    const cacheHeader = (res.headers.get('X-SOA-Cache') || 'BYPASS').toUpperCase();
+    const cacheColor = cacheHeader === 'HIT' ? 'var(--green)' : (cacheHeader === 'MISS' ? 'var(--amber)' : 'var(--muted)');
     document.getElementById('inspector-meta').innerHTML = `
       <span>Endpoint: <code>${escapeHtml(endpointPath)}</code></span>
       <span>Protocol: <strong>${format === 'xml' ? 'SOAP/XML' : 'REST/JSON'}</strong></span>
       <span>Latency: <strong>${elapsed} ms</strong></span>
       <span>SLA: <strong style="color:${slaOk ? 'var(--green)' : 'var(--amber)'}">${slaOk ? 'Đạt ≤150ms' : 'Vượt 150ms'}</strong></span>
+      <span>Cache: <strong style="color:${cacheColor}">${escapeHtml(cacheHeader)}</strong></span>
       <span>Size: <strong>${byteSize} B</strong></span>
     `;
 
@@ -2297,7 +2360,7 @@ ${fields}
     countBadge.textContent = `${state.orders.length} đơn`;
 
     if (!state.orders.length) {
-      listEl.innerHTML = '<div class="muted">Chưa có đơn hàng nào. Hãy gọi <code>order-composite-service</code> để tạo đơn hàng mới.</div>';
+      listEl.innerHTML = '<div class="empty-ledger-box">Chưa có đơn hàng nào. Chọn sản phẩm phía trên và nhấn <strong>Đặt hàng ngay</strong> để tạo đơn qua Saga Orchestrator.</div>';
       return;
     }
 
@@ -2349,7 +2412,15 @@ ${fields}
     listEl.querySelectorAll('[data-track-ship]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const tracking = btn.dataset.trackShip;
+        state.receiptsSearch = tracking;
+        state.receiptsTypeFilter = 'SHIPMENTS';
+        const searchEl = document.getElementById('receipts-search-input');
+        if (searchEl) searchEl.value = tracking;
+        document.querySelectorAll('#receipts-type-filter [data-rec-filter]').forEach((p) => {
+          p.classList.toggle('active', p.dataset.recFilter === 'SHIPMENTS');
+        });
         switchTab('consumer-receipts');
+        renderConsumerReceipts();
         showToast(`Đang xem hành trình vận đơn ${tracking} của bạn.`, 'info');
       });
     });
@@ -2371,10 +2442,81 @@ ${fields}
     });
   }
 
-  document.getElementById('btn-wf-to-consumer')?.addEventListener('click', () => switchTab('consumer'));
-  document.getElementById('btn-new-order-shortcut')?.addEventListener('click', () => {
-    bindServiceInConsumer('order-composite-service');
-    switchTab('consumer');
+  function updateDirectOrderEstimate() {
+    const estEl = document.getElementById('direct-order-estimate');
+    const prodId = document.getElementById('direct-order-product')?.value;
+    const qty = Math.max(1, Number(document.getElementById('direct-order-qty')?.value || 1));
+    if (!estEl) return;
+    const products = state.inventory.length ? state.inventory : (state.dbSummary?.inventory || []);
+    const item = products.find((p) => p.productId === prodId) || products[0];
+    if (!item) {
+      estEl.textContent = '—';
+      return;
+    }
+    estEl.textContent = formatCurrencyVnd((Number(item.priceVnd) || 0) * qty);
+  }
+
+  document.getElementById('direct-order-product')?.addEventListener('change', updateDirectOrderEstimate);
+  document.getElementById('direct-order-qty')?.addEventListener('input', updateDirectOrderEstimate);
+
+  document.getElementById('form-direct-order')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const productId = document.getElementById('direct-order-product')?.value || 'SP01';
+    const quantity = Math.max(1, Number(document.getElementById('direct-order-qty')?.value || 1));
+    const address = document.getElementById('direct-order-address')?.value.trim() || 'Hà Nội';
+    const resultCard = document.getElementById('direct-order-result');
+
+    let tok = state.token;
+    if (!tok) {
+      tok = await getFreshToken();
+    }
+
+    const headers = {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      'X-Consumer-Channel': 'Order & Workflow Studio'
+    };
+    if (tok) headers['Authorization'] = `Bearer ${tok}`;
+
+    const t0 = performance.now();
+    const res = await apiJson('/services/order/v1/checkout?format=json', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ productId, quantity, address })
+    });
+    const rtt = Math.round(performance.now() - t0);
+    const data = res.data || {};
+    const steps = Array.isArray(data.steps) ? data.steps : [];
+
+    if (resultCard) {
+      const badgeCls = res.ok ? 'badge-green' : (res.status === 402 ? 'badge-purple' : 'badge-red');
+      const statusTxt = data.status || data.orderStatus || `HTTP ${res.status}`;
+      resultCard.innerHTML = `
+        <div class="visual-result-header">
+          <strong>${res.ok ? `Đặt hàng thành công: <code>${escapeHtml(data.orderId)}</code>` : `Kết quả đặt hàng (${escapeHtml(data.code || statusTxt)})`}</strong>
+          <div class="btn-group">
+            <span class="badge ${badgeCls}">${escapeHtml(statusTxt)}</span>
+            <span class="badge badge-blue">${rtt}ms</span>
+          </div>
+        </div>
+        ${steps.length ? `<div class="saga-steps">${steps.map((st) => {
+          const icon = st.status === 'SUCCESS' ? '✓' : (st.status === 'COMPENSATED' ? '↺' : '✕');
+          return `<div class="saga-step">
+            <div class="saga-dot saga-${escapeHtml(st.status)}">${icon}</div>
+            <div>
+              <strong>${escapeHtml(st.service)}</strong> <span class="badge">${escapeHtml(st.status)}</span>
+              <div class="muted">${escapeHtml(st.detail)}</div>
+            </div>
+          </div>`;
+        }).join('')}</div>` : `<div class="muted">${escapeHtml(data.error || data.message || 'Hoàn tất xử lý.')}</div>`}
+      `;
+      resultCard.classList.remove('hidden');
+    }
+    await refreshAll();
+    showToast(
+      res.ok ? `Đã tạo đơn ${data.orderId} và lưu vào MySQL!` : (data.message || data.error || 'Đặt hàng chưa thành công.'),
+      res.ok ? 'success' : 'warn'
+    );
   });
 
   document.querySelectorAll('[data-wf-preset]').forEach((btn) => {
@@ -2383,12 +2525,21 @@ ${fields}
       const map = {
         ecommerce: ['auth', 'payment', 'shipping', 'notification'],
         'weather-alert': ['weather', 'notification'],
+        'saga-rollback': ['auth', 'payment', 'weather', 'notification'],
         'missing-auth': ['payment', 'notification']
       };
       const chosen = map[preset] || ['auth', 'payment', 'notification'];
       document.querySelectorAll('#wf-step-toggles input[type="checkbox"]').forEach((chk) => {
         chk.checked = chosen.includes(chk.value);
       });
+      const cityEl = document.getElementById('wf-city');
+      const sagaChk = document.getElementById('wf-enable-saga');
+      if (cityEl) {
+        cityEl.value = preset === 'saga-rollback' ? 'InvalidCity' : (cityEl.value === 'InvalidCity' ? 'Ha Noi' : cityEl.value);
+      }
+      if (sagaChk && preset === 'saga-rollback') {
+        sagaChk.checked = true;
+      }
     });
   });
 
@@ -2403,8 +2554,10 @@ ${fields}
       steps,
       paymentMethod: document.getElementById('wf-payment-method').value,
       amountVnd: Number(document.getElementById('wf-amount').value || 450000),
+      carrier: document.getElementById('wf-carrier')?.value || 'GHN',
       city: document.getElementById('wf-city').value,
-      recipient: document.getElementById('wf-recipient').value.trim()
+      recipient: document.getElementById('wf-recipient').value.trim(),
+      enableSaga: document.getElementById('wf-enable-saga')?.checked !== false
     };
 
     const res = await apiJson('/api/workflows/execute', {
@@ -2419,76 +2572,53 @@ ${fields}
     const card = document.getElementById('workflow-results');
     const data = res.data || {};
     const list = Array.isArray(data.results) ? data.results : [];
+    const artifacts = data.artifacts && typeof data.artifacts === 'object' ? Object.entries(data.artifacts) : [];
     const ok = data.status === 'COMPLETED';
+    const badgeCls = ok ? 'badge-green' : (data.status === 'ROLLED_BACK' ? 'badge-purple' : 'badge-red');
+    const artifactBar = artifacts.length
+      ? `<div class="mt-12" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <div class="btn-group">${artifacts.map(([k, v]) => `<span class="badge badge-blue">${escapeHtml(k)}: <code>${escapeHtml(String(v))}</code></span>`).join('')}</div>
+          <button type="button" class="btn btn-xs btn-secondary" id="btn-wf-open-receipts">Xem Biên lai &amp; Vận đơn vừa tạo →</button>
+        </div>`
+      : '';
     card.innerHTML = `
       <div class="visual-result-header">
         <strong>Workflow <code>${escapeHtml(data.workflowId || 'WF')}</code> · ${data.stepsExecuted || 0}/${data.totalSteps || steps.length} bước</strong>
-        <span class="badge ${ok ? 'badge-green' : 'badge-red'}">${escapeHtml(data.status || 'ERROR')}</span>
+        <span class="badge ${badgeCls}">${escapeHtml(data.status || 'ERROR')}</span>
       </div>
       <div class="saga-steps">
-        ${list.map((st) => `
+        ${list.map((st) => {
+          const icon = st.status === 'SUCCESS' ? '✓' : (st.status === 'COMPENSATED' ? '↺' : '✕');
+          return `
           <div class="saga-step">
-            <div class="saga-dot saga-${escapeHtml(st.status)}">${st.status === 'SUCCESS' ? '✓' : '✕'}</div>
+            <div class="saga-dot saga-${escapeHtml(st.status)}">${icon}</div>
             <div>
               <strong>${escapeHtml(st.serviceName)}</strong>
               <span class="badge ${st.httpStatus < 400 ? 'badge-green' : 'badge-red'}">HTTP ${st.httpStatus}</span>
               <span class="muted">${st.latencyMs}ms</span>
               <div class="muted">${escapeHtml(st.detail)}</div>
             </div>
-          </div>`).join('')}
+          </div>`;
+        }).join('')}
       </div>
+      ${artifactBar}
     `;
     card.classList.remove('hidden');
-    await refreshAll();
-    showToast(ok ? 'Chuỗi điều phối hoàn thành!' : 'Chuỗi điều phối dừng do gặp lỗi ở 1 bước!', ok ? 'success' : 'warn');
-  });
-
-  // 6x Rapid Stress Test (Rate Limit 429 demonstration)
-  document.getElementById('btn-stress-test').addEventListener('click', async () => {
-    const svc = state.boundService;
-    if (!svc) return;
-    document.getElementById('protocol-compare-card').classList.add('hidden');
-    const payloadObj = buildConsumerPayload(svc);
-    const endpointPath = resolveEndpoint(svc);
-    const headers = {
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-      'X-Consumer-Channel': 'Stress Test (6x)'
-    };
-    if (state.token) headers['Authorization'] = `Bearer ${state.token}`;
-
-    const calls = [];
-    for (let i = 1; i <= 6; i++) {
-      const t0 = performance.now();
-      const r = await fetch(apiUrl(`${endpointPath}?format=json`), {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(payloadObj)
+    document.getElementById('btn-wf-open-receipts')?.addEventListener('click', () => {
+      state.receiptsSearch = '';
+      state.receiptsTypeFilter = 'ALL';
+      const searchEl = document.getElementById('receipts-search-input');
+      if (searchEl) searchEl.value = '';
+      document.querySelectorAll('#receipts-type-filter [data-rec-filter]').forEach((p) => {
+        p.classList.toggle('active', p.dataset.recFilter === 'ALL');
       });
-      calls.push({ idx: i, status: r.status, ok: r.ok, ms: Math.round(performance.now() - t0) });
-    }
-
-    const card = document.getElementById('multichannel-results');
-    const blocked = calls.filter((c) => c.status === 429).length;
-    card.innerHTML = `
-      <div class="visual-result-header">
-        <strong>Stress Test 6 Request liên tiếp trên <code>${escapeHtml(endpointPath)}</code></strong>
-        <span class="badge ${blocked > 0 ? 'badge-red' : 'badge-green'}">${blocked > 0 ? `${blocked} bị chặn HTTP 429` : '6/6 Thông qua'}</span>
-      </div>
-      <div class="visual-kv-grid">
-        ${calls.map((c) => `
-          <div class="visual-kv">
-            <div class="visual-kv-label">Lượt gọi #${c.idx}</div>
-            <div class="visual-kv-val">
-              <span class="badge ${c.ok ? 'badge-green' : 'badge-red'}">HTTP ${c.status}</span>
-              <span class="muted">${c.ms}ms</span>
-            </div>
-          </div>`).join('')}
-      </div>
-    `;
-    card.classList.remove('hidden');
+      switchTab('consumer-receipts');
+    });
     await refreshAll();
-    showToast(blocked > 0 ? `Gateway Rate Limiter đã chặn ${blocked} request (429)!` : 'Hoàn tất 6/6 lượt gọi (Bật Rate Limit ở Provider để test 429).', blocked > 0 ? 'warn' : 'info');
+    const toastMsg = ok
+      ? 'Chuỗi điều phối hoàn thành và đã lưu MySQL!'
+      : (data.status === 'ROLLED_BACK' ? 'Bước sau gặp lỗi → Saga đã tự động hoàn tiền!' : 'Chuỗi điều phối dừng do gặp lỗi ở 1 bước!');
+    showToast(toastMsg, ok ? 'success' : 'warn');
   });
 
   document.getElementById('btn-consumer-bind').addEventListener('click', () => {
@@ -2548,54 +2678,8 @@ ${fields}
   });
 
   // =========================================================================
-  // 7. QUICK SCENARIOS & FAULT & RESILIENCE LAB (BEFORE vs AFTER)
+  // 7. FAULT & RESILIENCE LAB (BEFORE vs AFTER)
   // =========================================================================
-  document.querySelectorAll('[data-quick]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const key = btn.dataset.quick;
-      await apiJson('/api/provider/reset', { method: 'POST' });
-      await refreshAll();
-
-      if (key === 'pay-notify') {
-        bindServiceInConsumer('auth-service');
-        await executeBoundService({ username: 'consumer', password: '123456' }, 'json');
-        bindServiceInConsumer('payment-service');
-        await executeBoundService({ method: 'VNPAY', amountVnd: 750000, orderRef: 'ORD-VNPAY-01' }, 'json');
-        bindServiceInConsumer('notification-service');
-        await executeBoundService({ channel: 'EMAIL', recipient: 'khachhang@example.com', title: 'Thanh toán VNPay thành công', message: 'Đã nhận 750.000 đ cho đơn ORD-VNPAY-01.' }, 'json');
-      } else if (key === 'ship-weather') {
-        document.getElementById('consumer-channel').value = 'Mobile App (iOS/Android)';
-        document.getElementById('consumer-format').value = 'xml';
-        bindServiceInConsumer('shipping-service');
-        await executeBoundService({ carrier: 'GHN', city: 'Da Nang', weightKg: 2.0 }, 'xml');
-        bindServiceInConsumer('weather-service');
-        await executeBoundService({ city: 'Da Nang' }, 'xml');
-      } else if (key === 'self-healing') {
-        await updateProviderConfig({ weatherPrimaryUp: false, weatherSelfHealing: true });
-        document.getElementById('consumer-format').value = 'json';
-        bindServiceInConsumer('weather-service');
-        await executeBoundService({ city: 'Ha Noi' }, 'json');
-      } else if (key === 'loose-coupling') {
-        bindServiceInConsumer('auth-service');
-        await executeBoundService({ username: 'consumer', password: '123456' }, 'json');
-        await updateProviderConfig({ studentStorageEngine: 'NOSQL_CLOUD_V2', studentBreakingChange: false });
-        bindServiceInConsumer('student-service');
-        await executeBoundService({ studentId: 'SV001' }, 'json');
-      } else if (key === 'order-compensation') {
-        bindServiceInConsumer('auth-service');
-        await executeBoundService({ username: 'consumer', password: '123456' }, 'json');
-        await updateProviderConfig({ orderPaymentFail: true, orderEnableCompensation: true });
-        bindServiceInConsumer('order-composite-service');
-        await executeBoundService({ productId: 'SP01', quantity: 2, address: 'TP.HCM' }, 'json');
-      }
-      if ((state.currentUser?.role || '') === 'CONSUMER') {
-        switchTab('consumer');
-      } else {
-        document.getElementById('trace-filter-bar')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
-      showToast('Đã chạy kịch bản demo thành công!', 'success');
-    });
-  });
 
   async function callServiceDirect(endpoint, payload, token = null) {
     const headers = { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Consumer-Channel': 'Fault & Resilience Lab' };
@@ -3280,18 +3364,22 @@ ${fields}
     }
 
     const prodSelect = document.getElementById('param-productId');
-    if (prodSelect) {
-      const prev = prodSelect.value;
-      const products = state.inventory.length ? state.inventory : (state.dbSummary?.inventory || []);
-      if (products.length) {
-        prodSelect.innerHTML = products
-          .map((p) => `<option value="${escapeHtml(p.productId)}">${escapeHtml(p.productId)} - ${escapeHtml(p.name)} (Tồn: ${p.stock})</option>`)
-          .join('');
-        if (prev && [...prodSelect.options].some((o) => o.value === prev)) {
-          prodSelect.value = prev;
+    const directProdSelect = document.getElementById('direct-order-product');
+    const products = state.inventory.length ? state.inventory : (state.dbSummary?.inventory || []);
+    if (products.length) {
+      const optionsHtml = products
+        .map((p) => `<option value="${escapeHtml(p.productId)}">${escapeHtml(p.productId)} - ${escapeHtml(p.name)} (Tồn: ${p.stock})</option>`)
+        .join('');
+      [prodSelect, directProdSelect].forEach((sel) => {
+        if (!sel) return;
+        const prev = sel.value;
+        sel.innerHTML = optionsHtml;
+        if (prev && [...sel.options].some((o) => o.value === prev)) {
+          sel.value = prev;
         }
-      }
+      });
     }
+    updateDirectOrderEstimate();
   }
 
   function dbStatusBadge(status) {
@@ -3573,10 +3661,6 @@ ${fields}
         state.highlightTrackingCode = null;
         renderDatabaseTab();
       });
-    });
-
-    document.querySelectorAll('#db-table-tabs [data-db-table]').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.dbTable === state.activeDbTable);
     });
 
     tableWrap.innerHTML = renderDbTableRows(state.activeDbTable);
@@ -3929,12 +4013,14 @@ ${fields}
     hitsEl.innerHTML = state.services.map((s) => {
       const h = Number(state.serviceStats[s.id] || 0);
       const pct = Math.round((h / maxHits) * 100);
+      const sla = s.contract?.slaMs ? `SLA ≤ ${s.contract.slaMs}ms` : 'SLA chuẩn';
       return `<div class="scenario-item">
         <div style="flex:1">
-          <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">
             <strong>${escapeHtml(s.name)}</strong>
-            <span class="badge badge-blue">${h} lượt</span>
+            <div class="btn-group">${statusBadge(s.status)} <span class="badge badge-blue">${h} lượt</span></div>
           </div>
+          <div class="muted" style="font-size:12px;margin-bottom:6px">${escapeHtml(s.costPerCall || 'Theo gói')} · ${escapeHtml(sla)}</div>
           <div class="kpi-progress"><div class="kpi-progress-fill fill-blue" style="width:${pct}%"></div></div>
         </div>
       </div>`;
@@ -4149,6 +4235,88 @@ ${fields}
       btn.className = 'btn btn-xs ' + (Number(btn.dataset.opsLatency) === activeMs ? 'btn-active-choice' : 'btn-outline');
     });
     if (rlChk) rlChk.checked = Boolean(cfg.rateLimitEnabled);
+    const opsCbChk = document.getElementById('chk-ops-cb');
+    if (opsCbChk) opsCbChk.checked = Boolean(cfg.circuitBreakerEnabled);
+    const opsCacheChk = document.getElementById('chk-ops-cache');
+    if (opsCacheChk) opsCacheChk.checked = Boolean(cfg.responseCacheEnabled);
+
+    const cacheModeBadge = document.getElementById('ops-cache-mode-badge');
+    const cStats = state.cacheStats || {};
+    if (cacheModeBadge) {
+      cacheModeBadge.className = 'badge ' + (cStats.enabled ? 'badge-green' : 'badge-amber');
+      cacheModeBadge.textContent = cStats.enabled ? `Gateway Cache: BẬT (${cStats.activeEntries || 0} keys)` : 'Gateway Cache: TẮT';
+    }
+    const cacheKpiEl = document.getElementById('ops-cache-kpis');
+    if (cacheKpiEl) {
+      cacheKpiEl.innerHTML = `
+        <div class="metric-item"><span class="muted">Tỉ lệ Cache HIT</span><strong>${cStats.hitRatePct ?? 0}%</strong></div>
+        <div class="metric-item"><span class="muted">Lượt Cache HIT</span><strong>${cStats.hits || 0} lượt</strong></div>
+        <div class="metric-item"><span class="muted">Lượt Cache MISS</span><strong>${cStats.misses || 0} lượt</strong></div>
+        <div class="metric-item"><span class="muted">Số key / TTL</span><strong>${cStats.activeEntries || 0} keys · ${cStats.ttlSec || 30}s</strong></div>
+      `;
+    }
+
+    const cbModeBadge = document.getElementById('ops-cb-mode-badge');
+    if (cbModeBadge) {
+      cbModeBadge.className = 'badge ' + (cfg.circuitBreakerEnabled ? 'badge-green' : 'badge-amber');
+      cbModeBadge.textContent = cfg.circuitBreakerEnabled ? 'Auto CB: ĐANG BẬT' : 'Auto CB: ĐANG TẮT';
+    }
+
+    const cbGrid = document.getElementById('ops-circuit-grid');
+    if (cbGrid) {
+      const circuits = state.circuitBreakers || [];
+      cbGrid.innerHTML = circuits.map((c) => {
+        const st = c.state || 'CLOSED';
+        const pillCls = st === 'OPEN' ? 'badge-red' : (st === 'HALF_OPEN' ? 'badge-amber' : 'badge-green');
+        const subText = st === 'OPEN'
+          ? `Tự thử lại sau ${c.retryAfterSec || 0}s`
+          : (st === 'HALF_OPEN' ? 'Sẵn sàng thăm dò 1 request' : 'Lưu thông bình thường');
+        return `<div class="cb-card cb-state-${escapeHtml(st)}">
+          <div class="cb-card-top">
+            <div>
+              <strong><code>${escapeHtml(c.serviceId)}</code></strong>
+              <div class="muted" style="font-size:11.5px;margin-top:2px">${subText}</div>
+            </div>
+            <span class="badge ${pillCls}">${escapeHtml(st)}</span>
+          </div>
+          <div class="cb-meta-row">
+            <span>Lỗi liên tiếp: <strong>${c.failureCount || 0} / ${c.threshold || 3}</strong></span>
+            <span>Số lần ngắt: <strong>${c.tripCount || 0}</strong></span>
+          </div>
+          <div class="cb-actions">
+            <button type="button" class="btn btn-xs btn-outline" data-cb-act="HALF_OPEN" data-cb-svc="${escapeHtml(c.serviceId)}">Half-Open</button>
+            <button type="button" class="btn btn-xs btn-secondary" data-cb-act="RESET" data-cb-svc="${escapeHtml(c.serviceId)}">Đóng CLOSED</button>
+          </div>
+        </div>`;
+      }).join('');
+
+      cbGrid.querySelectorAll('[data-cb-act]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const sid = btn.dataset.cbSvc;
+          const act = btn.dataset.cbAct;
+          await apiJson(`/api/provider/circuit/${encodeURIComponent(sid)}/control`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: act })
+          });
+          await refreshAll();
+          showToast(`Đã chuyển mạch ${sid} -> ${act === 'HALF_OPEN' ? 'HALF_OPEN' : 'CLOSED'}`, 'info');
+        });
+      });
+    }
+
+    const kpiEl = document.getElementById('ops-qos-kpis');
+    const a = state.analytics;
+    if (kpiEl && a) {
+      const slaPct = a.slaCompliancePct ?? 100;
+      const errRate = a.errorRatePct ?? 0;
+      kpiEl.innerHTML = `
+        <div class="metric-item"><span class="muted">Tuân thủ SLA (≤150ms)</span><strong>${slaPct}%</strong></div>
+        <div class="metric-item"><span class="muted">Độ trễ P95 / Max</span><strong>${a.p95LatencyMs || 0}ms / ${a.maxLatencyMs || 0}ms</strong></div>
+        <div class="metric-item"><span class="muted">Lỗi 4xx / 5xx</span><strong>${a.error4xxCount || 0} (4xx) · ${a.error5xxCount || 0} (5xx)</strong></div>
+        <div class="metric-item"><span class="muted">Tỉ lệ lỗi toàn hệ thống</span><strong>${errRate}% (${a.totalRequests || 0} req)</strong></div>
+      `;
+    }
 
     const regServices = state.services.filter((s) => s.registered);
     matrixEl.innerHTML = regServices.map((s) => `
@@ -4159,7 +4327,9 @@ ${fields}
         </div>
         <div class="btn-group">
           ${statusBadge(s.status)}
-          ${s.status !== 'UP' ? `<button type="button" class="btn btn-xs btn-secondary" data-ops-heal="${escapeHtml(s.id)}">Phục hồi UP</button>` : ''}
+          ${s.status !== 'UP'
+            ? `<button type="button" class="btn btn-xs btn-secondary" data-ops-heal="${escapeHtml(s.id)}">Phục hồi UP</button>`
+            : `<button type="button" class="btn btn-xs btn-outline" data-ops-degrade="${escapeHtml(s.id)}">Bảo trì</button>`}
         </div>
       </div>
     `).join('');
@@ -4178,6 +4348,15 @@ ${fields}
       });
     });
 
+    matrixEl.querySelectorAll('[data-ops-degrade]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const sid = btn.dataset.opsDegrade;
+        await apiJson('/api/registry/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: sid, status: 'DEGRADED' }) });
+        await refreshAll();
+        showToast(`Đã chuyển ${sid} sang trạng thái DEGRADED (Bảo trì) để kiểm thử giám sát.`, 'warn');
+      });
+    });
+
     const errors = state.logs.filter((l) => l.statusCode >= 400).slice(0, 10);
     errEl.innerHTML = errors.length
       ? errors.map((l) => `<div class="order-row-card" style="cursor:pointer" data-ops-err-id="${escapeHtml(l.id)}">
@@ -4193,16 +4372,9 @@ ${fields}
     });
   }
 
-  // Event wiring for newly separated role screens
-  document.getElementById('btn-prov-to-db')?.addEventListener('click', () => switchTab('database'));
+  // Event wiring for role screens
   document.getElementById('btn-prov-metrics-refresh')?.addEventListener('click', refreshAll);
-  document.getElementById('btn-prov-restock-2')?.addEventListener('click', async () => {
-    await apiJson('/api/provider/restock', { method: 'POST' });
-    await refreshAll();
-    showToast('Đã nhập lại tồn kho mặc định!', 'success');
-  });
 
-  document.getElementById('btn-reg-open-contracts')?.addEventListener('click', () => switchTab('registry-contracts'));
   document.getElementById('btn-back-to-registry')?.addEventListener('click', () => switchTab('registry'));
   document.getElementById('contract-service-picker')?.addEventListener('change', (e) => showContractDetails(e.target.value));
   document.getElementById('btn-audit-refresh')?.addEventListener('click', refreshAll);
@@ -4212,7 +4384,6 @@ ${fields}
     showToast('Đã ghi nhận sự kiện FIND vào Nhật ký Discovery.', 'success');
   });
 
-  document.getElementById('btn-receipts-new-call')?.addEventListener('click', () => switchTab('consumer'));
   document.getElementById('btn-receipts-refresh')?.addEventListener('click', refreshAll);
 
   document.getElementById('ops-latency-group')?.addEventListener('click', (e) => {
@@ -4226,11 +4397,130 @@ ${fields}
     updateProviderConfig({ rateLimitEnabled: e.target.checked }, e.target.checked ? 'Đã bật Rate Limit (5 req/10s)' : 'Đã tắt Rate Limit');
   });
 
-  document.getElementById('btn-ops-reset-qos')?.addEventListener('click', () => {
-    updateProviderConfig({ simulatedLatencyMs: 0, rateLimitEnabled: false }, 'Đã khôi phục QoS về mặc định (0ms, không giới hạn)');
+  document.getElementById('chk-ops-cb')?.addEventListener('change', (e) => {
+    updateProviderConfig({ circuitBreakerEnabled: e.target.checked }, e.target.checked ? 'Đã bật Circuit Breaker (3 lỗi → OPEN 503)' : 'Đã tắt Circuit Breaker');
   });
 
-  document.getElementById('btn-ops-to-faultlab')?.addEventListener('click', () => switchTab('faultlab'));
+  document.getElementById('chk-ops-cache')?.addEventListener('change', (e) => {
+    updateProviderConfig({ responseCacheEnabled: e.target.checked }, e.target.checked ? 'Đã bật Gateway Cache (TTL 30s)' : 'Đã tắt Gateway Cache');
+  });
+
+  document.getElementById('btn-ops-clear-cache')?.addEventListener('click', async () => {
+    await apiJson('/api/provider/cache/clear', { method: 'POST' });
+    await refreshAll();
+    showToast('Đã xóa sạch Gateway Response Cache!', 'info');
+  });
+
+  document.getElementById('btn-ops-demo-cache')?.addEventListener('click', async () => {
+    const banner = document.getElementById('ops-cache-demo-banner');
+    await apiJson('/api/provider/cache/clear', { method: 'POST' });
+    await apiJson('/api/provider/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ responseCacheEnabled: true, simulatedLatencyMs: 250, weatherPrimaryUp: true, weatherSelfHealing: true })
+    });
+
+    const t1 = performance.now();
+    const r1 = await fetch(apiUrl('/services/weather/v1/forecast?format=json'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Consumer-Channel': 'Cache Demo' },
+      body: JSON.stringify({ city: 'Da Nang' })
+    });
+    const ms1 = Math.round(performance.now() - t1);
+    const c1 = r1.headers.get('X-SOA-Cache') || 'MISS';
+
+    const t2 = performance.now();
+    const r2 = await fetch(apiUrl('/services/weather/v1/forecast?format=json'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Consumer-Channel': 'Cache Demo' },
+      body: JSON.stringify({ city: 'Da Nang' })
+    });
+    const ms2 = Math.round(performance.now() - t2);
+    const c2 = r2.headers.get('X-SOA-Cache') || 'HIT';
+
+    await apiJson('/api/provider/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ simulatedLatencyMs: 0 })
+    });
+
+    if (banner) {
+      banner.innerHTML = `
+        <div class="visual-result-header">
+          <strong>Demo Gateway Cache (<code>weather-service</code> · Đà Nẵng)</strong>
+          <span class="badge badge-green">${c1} (${ms1}ms) → ${c2} (${ms2}ms)</span>
+        </div>
+        <div class="visual-kv-grid">
+          <div class="visual-kv"><div class="visual-kv-label">Lần #1 (Gọi Backend)</div><div class="visual-kv-val"><span class="badge badge-amber">X-SOA-Cache: ${escapeHtml(c1)}</span> <strong>${ms1} ms</strong></div></div>
+          <div class="visual-kv"><div class="visual-kv-label">Lần #2 (Đọc Cache)</div><div class="visual-kv-val"><span class="badge badge-green">X-SOA-Cache: ${escapeHtml(c2)}</span> <strong>${ms2} ms</strong></div></div>
+        </div>`;
+      banner.classList.remove('hidden');
+    }
+    await refreshAll();
+    showToast(`Cache HIT tức thì: ${ms1}ms (${c1}) → ${ms2}ms (${c2})!`, 'success');
+  });
+
+  document.getElementById('btn-ops-reset-qos')?.addEventListener('click', () => {
+    updateProviderConfig({ simulatedLatencyMs: 0, rateLimitEnabled: false, circuitBreakerEnabled: false, responseCacheEnabled: false }, 'Đã khôi phục QoS về mặc định (0ms, không giới hạn)');
+  });
+
+  document.getElementById('btn-ops-reset-all-cb')?.addEventListener('click', async () => {
+    const ids = (state.circuitBreakers || []).map((c) => c.serviceId);
+    for (const sid of ids) {
+      await apiJson(`/api/provider/circuit/${encodeURIComponent(sid)}/control`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'RESET' })
+      });
+    }
+    await refreshAll();
+    showToast('Đã đóng lại toàn bộ Circuit Breaker về CLOSED!', 'success');
+  });
+
+  document.getElementById('btn-ops-demo-cb')?.addEventListener('click', async () => {
+    const banner = document.getElementById('ops-cb-demo-banner');
+    await apiJson('/api/provider/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ circuitBreakerEnabled: true, weatherPrimaryUp: false, weatherSelfHealing: false })
+    });
+    await apiJson('/api/provider/circuit/weather-service/control', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'RESET' })
+    });
+
+    const runs = [];
+    for (let i = 1; i <= 4; i++) {
+      const t0 = performance.now();
+      const r = await apiJson('/services/weather/v1/forecast?format=json', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Consumer-Channel': 'Circuit Breaker Demo' },
+        body: JSON.stringify({ city: 'Ha Noi' })
+      });
+      runs.push({ idx: i, status: r.status, ms: Math.round(performance.now() - t0), code: r.data?.code || '' });
+    }
+    // Restore weather node so system stays usable while circuit stays OPEN to inspect
+    await apiJson('/api/provider/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ weatherPrimaryUp: true, weatherSelfHealing: true })
+    });
+
+    if (banner) {
+      banner.innerHTML = `
+        <div class="visual-result-header">
+          <strong>Demo Ngắt mạch (<code>weather-service</code>: 3 lần 504 → Lần #4 Fail-Fast 503)</strong>
+          <span class="badge badge-red">${runs.some((x) => x.status === 503) ? 'Mạch đã OPEN (503)' : 'Đã kiểm thử'}</span>
+        </div>
+        <div class="visual-kv-grid">
+          ${runs.map((x) => `<div class="visual-kv"><div class="visual-kv-label">Lần #${x.idx}</div><div class="visual-kv-val"><span class="badge badge-red">HTTP ${x.status}</span> <span class="muted">${x.ms}ms (${escapeHtml(x.code)})</span></div></div>`).join('')}
+        </div>`;
+      banner.classList.remove('hidden');
+    }
+    await refreshAll();
+    showToast('weather-service đã tự ngắt mạch sang OPEN sau 3 lỗi 504 liên tiếp!', 'warn');
+  });
 
   document.getElementById('btn-ops-run-stress')?.addEventListener('click', async () => {
     const card = document.getElementById('ops-stress-result');
@@ -4439,6 +4729,61 @@ ${fields}
     box.classList.remove('hidden');
   });
 
+  document.getElementById('btn-live-contract-test')?.addEventListener('click', async () => {
+    const svc = state.services.find((s) => s.id === state.selectedContractId);
+    const box = document.getElementById('contract-validate-result');
+    const raw = document.getElementById('contract-test-input')?.value || '{}';
+    if (!svc || !box) return;
+
+    let parsedInput;
+    try {
+      parsedInput = JSON.parse(raw);
+    } catch (err) {
+      showToast('Payload JSON kiểm thử chưa đúng cú pháp!', 'error');
+      return;
+    }
+
+    const headers = { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Consumer-Channel': 'Registry Contract Probe' };
+    if (svc.requiresAuth) {
+      const tok = state.token || await getFreshToken();
+      if (tok) headers['Authorization'] = `Bearer ${tok}`;
+    }
+
+    const t0 = performance.now();
+    const res = await apiJson(`${svc.endpoint}?format=json`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(parsedInput)
+    });
+    const rtt = Math.round(performance.now() - t0);
+
+    const outSchema = svc.contract?.outputSchema || svc.contract?.output || {};
+    const outFields = Object.entries(outSchema);
+    const respObj = res.data && typeof res.data === 'object' ? res.data : {};
+    let outMissing = 0;
+    const outRows = outFields.map(([k, v]) => {
+      const present = Object.prototype.hasOwnProperty.call(respObj, k) && respObj[k] !== undefined && respObj[k] !== null;
+      if (!present) outMissing++;
+      return `<div class="contract-check-item"><span><code>${escapeHtml(k)}</code> <span class="muted">(${escapeHtml(String(v))})</span></span><span class="badge ${present ? 'badge-green' : 'badge-red'}">${present ? `✓ ${escapeHtml(String(respObj[k]))}` : '✕ Thiếu'}</span></div>`;
+    }).join('');
+
+    const slaOk = !svc.contract?.slaMs || rtt <= svc.contract.slaMs;
+    box.innerHTML = `
+      <div class="visual-result-header">
+        <strong>Live Contract Probe: <code>${escapeHtml(svc.endpoint)}</code></strong>
+        <div class="btn-group">
+          <span class="badge ${res.ok ? 'badge-green' : 'badge-red'}">HTTP ${res.status || 0}</span>
+          <span class="badge ${slaOk ? 'badge-blue' : 'badge-amber'}">${rtt}ms ${svc.contract?.slaMs ? `(SLA ≤ ${svc.contract.slaMs}ms)` : ''}</span>
+          ${outFields.length ? `<span class="badge ${outMissing === 0 ? 'badge-green' : 'badge-red'}">${outMissing === 0 ? `Output khớp ${outFields.length}/${outFields.length}` : `Thiếu ${outMissing} trường`}</span>` : ''}
+        </div>
+      </div>
+      ${outRows ? `<div class="contract-check-list">${outRows}</div>` : `<pre class="code-box code-sm">${escapeHtml(JSON.stringify(respObj, null, 2))}</pre>`}
+    `;
+    box.classList.remove('hidden');
+    await refreshAll();
+    showToast(res.ok ? `Live Contract Probe ${svc.id} thành công (${rtt}ms)!` : `Endpoint ${svc.id} trả về HTTP ${res.status}.`, res.ok ? 'success' : 'warn');
+  });
+
   document.getElementById('btn-clear-faultlab')?.addEventListener('click', () => {
     const faults = ['no-auth', 'bad-tx', 'timeout', 'breaking', 'stale', 'ratelimit'];
     faults.forEach((f) => {
@@ -4451,33 +4796,6 @@ ${fields}
     const pill = document.getElementById('faultlab-summary-pill');
     if (pill) pill.textContent = 'Đã kiểm chứng: 0/6';
     showToast('Đã xóa kết quả Fault Lab!', 'info');
-  });
-
-  document.querySelectorAll('[data-consumer-quick]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const key = btn.dataset.consumerQuick;
-      if (key === 'pay-notify') {
-        await apiJson('/api/workflows/execute', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-Consumer-Channel': 'Consumer Quick Flow' },
-          body: JSON.stringify({ steps: ['auth', 'payment', 'notification'], paymentMethod: 'VNPAY', amountVnd: 750000, recipient: 'khachhang@example.com' })
-        });
-      } else if (key === 'ship-weather') {
-        await apiJson('/api/workflows/execute', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-Consumer-Channel': 'Consumer Quick Flow' },
-          body: JSON.stringify({ steps: ['shipping', 'weather'], city: 'Da Nang' })
-        });
-      } else if (key === 'order-compensation') {
-        const tok = await getFreshToken();
-        await apiJson('/api/provider/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orderPaymentFail: true, orderEnableCompensation: true }) });
-        await callServiceDirect('/services/order/v1/checkout', { productId: 'SP01', quantity: 2, address: 'TP.HCM' }, tok);
-        await apiJson('/api/provider/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ orderPaymentFail: false }) });
-      }
-      await refreshAll();
-      switchTab('consumer-receipts');
-      showToast('Đã chạy kịch bản khách hàng và đồng bộ Biên lai/Vận đơn MySQL!', 'success');
-    });
   });
 
   document.getElementById('btn-download-contract')?.addEventListener('click', () => {
@@ -4639,13 +4957,6 @@ ${fields}
     await refreshAll();
     const d = res.data || {};
     showToast(`Đã dọn ${d.clearedOrders || 0} đơn, ${d.clearedPayments || 0} thanh toán, ${d.clearedShipments || 0} vận đơn.`, 'success');
-  });
-
-  document.querySelectorAll('#db-table-tabs [data-db-table]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      state.activeDbTable = btn.dataset.dbTable;
-      renderDatabaseTab();
-    });
   });
 
   document.getElementById('form-db-student')?.addEventListener('submit', async (e) => {

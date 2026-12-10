@@ -101,6 +101,35 @@ public class ProviderController {
         );
     }
 
+    @PostMapping("/circuit/{id}/control")
+    public ResponseEntity<String> controlCircuit(
+            @PathVariable("id") String id,
+            @RequestBody(required = false) Map<String, Object> body,
+            @RequestParam(name = "format", required = false) String formatParam,
+            HttpServletRequest request) {
+        String action = body != null && body.get("action") != null ? String.valueOf(body.get("action")) : "RESET";
+        Map<String, Object> updated = stateService.controlCircuitBreaker(id, action);
+        return soapXmlHelper.buildResponse(
+                200,
+                Map.of("ok", true, "circuit", updated, "circuitBreakers", stateService.getCircuitBreakersSnapshot()),
+                soapXmlHelper.detectFormat(request, formatParam),
+                "CircuitControl"
+        );
+    }
+
+    @PostMapping("/cache/clear")
+    public ResponseEntity<String> clearCache(
+            @RequestParam(name = "format", required = false) String formatParam,
+            HttpServletRequest request) {
+        stateService.clearServiceCache();
+        return soapXmlHelper.buildResponse(
+                200,
+                Map.of("ok", true, "cleared", true, "cacheStats", stateService.getCacheStatsSnapshot()),
+                soapXmlHelper.detectFormat(request, formatParam),
+                "CacheClear"
+        );
+    }
+
     @PostMapping("/reset")
     public ResponseEntity<String> resetAll(
             @RequestParam(name = "format", required = false) String formatParam,

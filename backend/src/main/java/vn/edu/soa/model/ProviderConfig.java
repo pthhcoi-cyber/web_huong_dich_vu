@@ -11,6 +11,8 @@ public class ProviderConfig {
     private boolean orderEnableCompensation = true;
     private int simulatedLatencyMs = 0;
     private boolean rateLimitEnabled = false;
+    private boolean circuitBreakerEnabled = false;
+    private boolean responseCacheEnabled = false;
 
     public void resetDefaults() {
         this.studentStorageEngine = "SQL_LEGACY_V1";
@@ -23,6 +25,8 @@ public class ProviderConfig {
         this.orderEnableCompensation = true;
         this.simulatedLatencyMs = 0;
         this.rateLimitEnabled = false;
+        this.circuitBreakerEnabled = false;
+        this.responseCacheEnabled = false;
     }
 
     public String getStudentStorageEngine() {
@@ -103,5 +107,21 @@ public class ProviderConfig {
 
     public void setRateLimitEnabled(boolean rateLimitEnabled) {
         this.rateLimitEnabled = rateLimitEnabled;
+    }
+
+    public boolean isCircuitBreakerEnabled() {
+        return circuitBreakerEnabled;
+    }
+
+    public void setCircuitBreakerEnabled(boolean circuitBreakerEnabled) {
+        this.circuitBreakerEnabled = circuitBreakerEnabled;
+    }
+
+    public boolean isResponseCacheEnabled() {
+        return responseCacheEnabled;
+    }
+
+    public void setResponseCacheEnabled(boolean responseCacheEnabled) {
+        this.responseCacheEnabled = responseCacheEnabled;
     }
 }

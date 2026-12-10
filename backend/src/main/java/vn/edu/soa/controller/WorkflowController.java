@@ -43,13 +43,19 @@ public class WorkflowController {
         String recipient = strOr(req.get("recipient"), "khachhang@example.com");
         String payMethod = strOr(req.get("paymentMethod"), "VNPAY");
         long amountVnd = parseLong(req.get("amountVnd"), 450_000L);
+        String carrier = strOr(req.get("carrier"), "GHN").toUpperCase();
         String studentId = strOr(req.get("studentId"), "SV001").toUpperCase();
+        boolean enableSaga = !Boolean.FALSE.equals(req.get("enableSaga"));
+        String tsStr = String.valueOf(System.currentTimeMillis());
+        String workflowId = "WF-" + tsStr.substring(Math.max(0, tsStr.length() - 6));
 
         ProviderConfig cfg = stateService.snapshotProviderConfig();
         List<Map<String, Object>> results = new ArrayList<>();
         String contextToken = null;
         String contextSummary = "";
         boolean overallSuccess = true;
+        boolean rolledBack = false;
+        Map<String, Object> createdArtifacts = new LinkedHashMap<>();
 
         for (String step : stepIds) {
             long stepStart = System.currentTimeMillis();
@@ -58,6 +64,7 @@ public class WorkflowController {
 
             switch (step) {
                 case "auth" -> {
+                    stateService.incrementServiceCallStat("auth-service");
                     contextToken = stateService.issueToken("consumer");
                     stepOut.put("serviceName", "Auth Service");
                     stepOut.put("status", "SUCCESS");
@@ -66,6 +73,7 @@ public class WorkflowController {
                     stepOut.put("latencyMs", System.currentTimeMillis() - stepStart + 4);
                 }
                 case "payment" -> {
+                    stateService.incrementServiceCallStat("payment-service");
                     stepOut.put("serviceName", "Payment Gateway (" + payMethod + ")");
                     if (cfg.isAuthEnforced() && contextToken == null) {
                         overallSuccess = false;
@@ -78,24 +86,32 @@ public class WorkflowController {
                         stepOut.put("httpStatus", 402);
                         stepOut.put("detail", "Cổng thanh toán " + payMethod + " từ chối giao dịch " + amountVnd + "đ.");
                     } else {
-                        String txId = "TXN-" + Long.toHexString(System.currentTimeMillis()).toUpperCase();
-                        contextSummary = "Đã thanh toán " + amountVnd + "đ (" + txId + ")";
+                        var pay = stateService.processDirectPayment(workflowId, payMethod, amountVnd);
+                        createdArtifacts.put("transactionId", pay.getTransactionId());
+                        contextSummary = "Đã thanh toán " + amountVnd + "đ (" + pay.getTransactionId() + ")";
                         stepOut.put("status", "SUCCESS");
                         stepOut.put("httpStatus", 200);
+                        stepOut.put("artifactId", pay.getTransactionId());
                         stepOut.put("detail", contextSummary);
                     }
                     stepOut.put("latencyMs", System.currentTimeMillis() - stepStart + 12);
                 }
                 case "shipping" -> {
-                    stepOut.put("serviceName", "Shipping Service (GHN)");
-                    String code = "GHN-" + (100_000 + new Random().nextInt(900_000));
-                    contextSummary = (contextSummary.isEmpty() ? "" : contextSummary + " · ") + "Vận đơn " + code + " đi " + city;
+                    stateService.incrementServiceCallStat("shipping-service");
+                    stepOut.put("serviceName", "Shipping Service (" + carrier + ")");
+                    var ship = stateService.createAndSaveShipment(carrier, city, 1.5);
+                    createdArtifacts.put("trackingCode", ship.getTrackingCode());
+                    contextSummary = (contextSummary.isEmpty() ? "" : contextSummary + " · ")
+                            + "Vận đơn " + ship.getTrackingCode() + " đi " + ship.getDestinationCity();
                     stepOut.put("status", "SUCCESS");
                     stepOut.put("httpStatus", 200);
-                    stepOut.put("detail", "Tạo vận đơn " + code + " tới " + city);
+                    stepOut.put("artifactId", ship.getTrackingCode());
+                    stepOut.put("detail", "Tạo vận đơn " + ship.getTrackingCode() + " tới " + ship.getDestinationCity()
+                            + " (Cước " + ship.getShippingFeeVnd() + "đ)");
                     stepOut.put("latencyMs", System.currentTimeMillis() - stepStart + 9);
                 }
                 case "weather" -> {
+                    stateService.incrementServiceCallStat("weather-service");
                     stepOut.put("serviceName", "Weather Service");
                     WeatherInfo w = stateService.findWeatherByCity(city);
                     if (w == null) {
@@ -118,6 +134,7 @@ public class WorkflowController {
                     stepOut.put("latencyMs", System.currentTimeMillis() - stepStart + 8);
                 }
                 case "student" -> {
+                    stateService.incrementServiceCallStat("student-service");
                     stepOut.put("serviceName", "Profile / Student Service");
                     StudentRecord s = stateService.getStudent(studentId);
                     if (cfg.isAuthEnforced() && contextToken == null) {
@@ -139,11 +156,15 @@ public class WorkflowController {
                     stepOut.put("latencyMs", System.currentTimeMillis() - stepStart + 7);
                 }
                 case "notification" -> {
+                    stateService.incrementServiceCallStat("notification-service");
                     stepOut.put("serviceName", "Notification Hub (Email)");
-                    String msg = contextSummary.isEmpty() ? "Thông báo từ SOA Workflow" : contextSummary;
+                    String msg = contextSummary.isEmpty() ? "Thông báo từ SOA Workflow " + workflowId : contextSummary;
+                    var note = stateService.sendAndSaveNotification("EMAIL", recipient, "Kết quả điều phối " + workflowId, msg);
+                    createdArtifacts.put("messageId", note.getMessageId());
                     stepOut.put("status", "SUCCESS");
                     stepOut.put("httpStatus", 200);
-                    stepOut.put("detail", "Đã gửi Email tới " + recipient + ": [" + msg + "]");
+                    stepOut.put("artifactId", note.getMessageId());
+                    stepOut.put("detail", "Đã gửi Email tới " + recipient + " (" + note.getMessageId() + "): [" + msg + "]");
                     stepOut.put("latencyMs", System.currentTimeMillis() - stepStart + 6);
                 }
                 default -> {
@@ -161,13 +182,32 @@ public class WorkflowController {
             }
         }
 
+        if (!overallSuccess && enableSaga && createdArtifacts.get("transactionId") instanceof String paidTxId) {
+            var refundRes = stateService.refundPaymentTransaction(paidTxId);
+            if ("OK".equals(refundRes.status())) {
+                rolledBack = true;
+                createdArtifacts.put("paymentStatus", "REFUNDED");
+                Map<String, Object> compStep = new LinkedHashMap<>();
+                compStep.put("service", "payment-rollback");
+                compStep.put("serviceName", "Saga Compensation (Hoàn tiền)");
+                compStep.put("status", "COMPENSATED");
+                compStep.put("httpStatus", 200);
+                compStep.put("artifactId", paidTxId);
+                compStep.put("detail", "Bước sau gặp lỗi → Saga tự động hoàn tiền giao dịch " + paidTxId + " về REFUNDED trong MySQL.");
+                compStep.put("latencyMs", 3);
+                results.add(compStep);
+            }
+        }
+
         long totalMs = Math.max(1, System.currentTimeMillis() - startMs);
         Map<String, Object> response = new LinkedHashMap<>();
-        response.put("workflowId", "WF-" + String.valueOf(System.currentTimeMillis()).substring(7));
-        response.put("status", overallSuccess ? "COMPLETED" : "STOPPED_ON_ERROR");
+        response.put("workflowId", workflowId);
+        response.put("status", overallSuccess ? "COMPLETED" : (rolledBack ? "ROLLED_BACK" : "STOPPED_ON_ERROR"));
+        response.put("rolledBack", rolledBack);
         response.put("stepsExecuted", results.size());
         response.put("totalSteps", stepIds.size());
         response.put("results", results);
+        response.put("artifacts", createdArtifacts);
         response.put("timestamp", Instant.now().toString());
 
         stateService.addTraceLog(

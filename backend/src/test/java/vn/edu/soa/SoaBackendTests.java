@@ -480,13 +480,33 @@ class SoaBackendTests {
                 .andExpect(jsonPath("$.inventory[?(@.productId=='SP01')].stock").value(10))
                 .andExpect(jsonPath("$.serviceStats.order-composite-service", greaterThanOrEqualTo(1)));
 
-        // Custom workflow success: auth -> payment -> shipping -> notification
-        mockMvc.perform(post("/api/workflows/execute")
+        // Custom workflow success: auth -> payment -> shipping -> notification (persists real records + increments stats)
+        MvcResult wfRes = mockMvc.perform(post("/api/workflows/execute")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"steps\":[\"auth\",\"payment\",\"shipping\",\"notification\"],\"city\":\"Da Nang\",\"amountVnd\":300000}"))
+                        .content("{\"steps\":[\"auth\",\"payment\",\"shipping\",\"notification\"],\"city\":\"Da Nang\",\"amountVnd\":300000,\"carrier\":\"GHTK\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("COMPLETED"))
-                .andExpect(jsonPath("$.results", hasSize(4)));
+                .andExpect(jsonPath("$.results", hasSize(4)))
+                .andExpect(jsonPath("$.artifacts.transactionId", startsWith("TXN-")))
+                .andExpect(jsonPath("$.artifacts.trackingCode", startsWith("GHTK-")))
+                .andExpect(jsonPath("$.artifacts.messageId", startsWith("MSG-")))
+                .andReturn();
+
+        JsonNode wfJson = objectMapper.readTree(wfRes.getResponse().getContentAsString());
+        String wfTxId = wfJson.path("artifacts").path("transactionId").asText();
+        String wfTracking = wfJson.path("artifacts").path("trackingCode").asText();
+
+        mockMvc.perform(get("/api/data/summary"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.payments[?(@.transactionId=='" + wfTxId + "')]").isNotEmpty())
+                .andExpect(jsonPath("$.shipments[?(@.trackingCode=='" + wfTracking + "')]").isNotEmpty())
+                .andExpect(jsonPath("$.notifications", not(empty())));
+
+        mockMvc.perform(get("/api/provider/state"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.serviceStats.payment-service", greaterThanOrEqualTo(1)))
+                .andExpect(jsonPath("$.serviceStats.shipping-service", greaterThanOrEqualTo(1)))
+                .andExpect(jsonPath("$.serviceStats.notification-service", greaterThanOrEqualTo(1)));
 
         // Custom workflow stops with 422 when calling payment without auth
         mockMvc.perform(post("/api/workflows/execute")
@@ -587,6 +607,11 @@ class SoaBackendTests {
                 .andExpect(jsonPath("$.exchangeRate").value(25450))
                 .andExpect(jsonPath("$.convertedVnd").value(254500));
 
+        // Verify dynamic service hit stats are tracked
+        mockMvc.perform(get("/api/provider/state"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.serviceStats.currency-service", greaterThanOrEqualTo(1)));
+
         mockMvc.perform(post("/services/currency/v1/convert")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"fromCurrency\":\"USD\",\"amount\":-10}"))
@@ -659,11 +684,16 @@ class SoaBackendTests {
                 .andReturn();
         String txId = objectMapper.readTree(chargeRes.getResponse().getContentAsString()).get("transactionId").asText();
 
-        // 2. Analytics reflects paid revenue
+        // 2. Analytics reflects paid revenue and SLA/percentile metrics
         mockMvc.perform(get("/api/data/analytics"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.paidRevenueVnd").value(greaterThanOrEqualTo(450000)))
-                .andExpect(jsonPath("$.totalRequests").value(greaterThanOrEqualTo(1)));
+                .andExpect(jsonPath("$.totalRequests").value(greaterThanOrEqualTo(1)))
+                .andExpect(jsonPath("$.slaCompliancePct").isNumber())
+                .andExpect(jsonPath("$.p95LatencyMs").isNumber())
+                .andExpect(jsonPath("$.maxLatencyMs").isNumber())
+                .andExpect(jsonPath("$.error4xxCount").isNumber())
+                .andExpect(jsonPath("$.error5xxCount").isNumber());
 
         // 3. Refund payment -> 200 REFUNDED
         mockMvc.perform(post("/services/payment/v1/refund")
@@ -723,5 +753,146 @@ class SoaBackendTests {
         mockMvc.perform(delete("/api/data/users/temp_mgr_u1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.deleted").value(true));
+    }
+
+    @Test
+    void circuitBreakerTripsOpenAfterThreeFailuresAndRecoversViaHalfOpen() throws Exception {
+        // 1. Enable Circuit Breaker + force weather node failure (504)
+        mockMvc.perform(post("/api/provider/config")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"circuitBreakerEnabled\":true,\"weatherPrimaryUp\":false,\"weatherSelfHealing\":false}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.providerConfig.circuitBreakerEnabled").value(true));
+
+        // 2. Three consecutive 504 failures trip weather-service circuit to OPEN
+        for (int i = 0; i < 3; i++) {
+            mockMvc.perform(post("/services/weather/v1/forecast")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"city\":\"Ha Noi\"}"))
+                    .andExpect(status().isGatewayTimeout())
+                    .andExpect(jsonPath("$.code").value("504 GATEWAY_TIMEOUT"));
+        }
+
+        // 3. Fourth call fails fast with 503 CIRCUIT_OPEN even after restoring primary node
+        mockMvc.perform(post("/api/provider/config")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"weatherPrimaryUp\":true,\"weatherSelfHealing\":true}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/services/weather/v1/forecast")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"city\":\"Ha Noi\"}"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.code").value("503 CIRCUIT_OPEN"))
+                .andExpect(jsonPath("$.circuitState").value("OPEN"));
+
+        // 4. Transition circuit to HALF_OPEN, then probe succeeds (200) and closes back to CLOSED
+        mockMvc.perform(post("/api/provider/circuit/weather-service/control")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"action\":\"HALF_OPEN\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.circuit.state").value("HALF_OPEN"));
+
+        mockMvc.perform(post("/services/weather/v1/forecast")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"city\":\"Ha Noi\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.city").value("Ha Noi"));
+
+        mockMvc.perform(get("/api/provider/state"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.circuitBreakers[?(@.serviceId=='weather-service')].state").value("CLOSED"));
+    }
+
+    @Test
+    void gatewayResponseCacheHitMissAndAutoInvalidation() throws Exception {
+        String token = loginAndGetToken();
+
+        // 1. Create temp student SV_CACHE and enable Gateway Response Cache
+        mockMvc.perform(post("/api/data/students")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"studentId\":\"SV_CACHE\",\"fullName\":\"Trần Cache V1\",\"className\":\"CNTT-K20\",\"major\":\"SOA\",\"gpa\":3.7,\"status\":\"Đang học\"}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/provider/config")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"responseCacheEnabled\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.providerConfig.responseCacheEnabled").value(true));
+
+        // 2. First call -> Cache MISS
+        mockMvc.perform(post("/services/student/v1/lookup")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"studentId\":\"SV_CACHE\"}"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("X-SOA-Cache", "MISS"))
+                .andExpect(jsonPath("$.fullName").value("Trần Cache V1"));
+
+        // 3. Second identical call -> Cache HIT
+        mockMvc.perform(post("/services/student/v1/lookup")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"studentId\":\"SV_CACHE\"}"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("X-SOA-Cache", "HIT"))
+                .andExpect(jsonPath("$.fullName").value("Trần Cache V1"));
+
+        // 4. Mutating student data in MySQL auto-invalidates cache -> next lookup is fresh Cache MISS
+        mockMvc.perform(post("/api/data/students")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"studentId\":\"SV_CACHE\",\"fullName\":\"Trần Cache V2\",\"className\":\"CNTT-K20\",\"major\":\"SOA\",\"gpa\":3.9,\"status\":\"Đang học\"}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/services/student/v1/lookup")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"studentId\":\"SV_CACHE\"}"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("X-SOA-Cache", "MISS"))
+                .andExpect(jsonPath("$.fullName").value("Trần Cache V2"));
+
+        // 5. Manual cache clear endpoint empties cache entries & clean up temp student
+        mockMvc.perform(post("/api/provider/cache/clear"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cacheStats.activeEntries").value(0));
+
+        mockMvc.perform(delete("/api/data/students/SV_CACHE"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void registryOpenApiProbeAndWorkflowSagaRollbackWork() throws Exception {
+        // 1. OpenAPI 3.0 export matches service contract & security
+        mockMvc.perform(get("/api/registry/openapi/student-service"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("X-SOA-Protocol", "OpenAPI/3.0"))
+                .andExpect(jsonPath("$.openapi").value("3.0.3"))
+                .andExpect(jsonPath("$.paths['/services/student/v1/lookup'].post.operationId").value("student-service"))
+                .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"));
+
+        // 2. Registry Active Health Probe returns all registered services
+        mockMvc.perform(get("/api/registry/probe"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total", greaterThanOrEqualTo(7)))
+                .andExpect(jsonPath("$.healthy", greaterThanOrEqualTo(7)))
+                .andExpect(jsonPath("$.checks", not(empty())));
+
+        // 3. Workflow Saga Rollback refunds MySQL payment automatically when a later step fails
+        MvcResult rbRes = mockMvc.perform(post("/api/workflows/execute")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"steps\":[\"auth\",\"payment\",\"weather\",\"notification\"],\"city\":\"InvalidCity\",\"amountVnd\":280000,\"enableSaga\":true}"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.status").value("ROLLED_BACK"))
+                .andExpect(jsonPath("$.rolledBack").value(true))
+                .andExpect(jsonPath("$.artifacts.paymentStatus").value("REFUNDED"))
+                .andReturn();
+
+        String refundedTx = objectMapper.readTree(rbRes.getResponse().getContentAsString())
+                .path("artifacts").path("transactionId").asText();
+
+        mockMvc.perform(get("/api/data/summary"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.payments[?(@.transactionId=='" + refundedTx + "')].status").value(hasItem("REFUNDED")));
     }
 }

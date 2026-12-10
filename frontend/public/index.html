@@ -496,8 +496,7 @@
             </div>
           </div>
 
-          <div class="grid-overview mt-16">
-            <div class="card">
+          <div class="card mt-16">
               <div class="card-header">
                 <div>
                   <h2>Sơ đồ tương tác SOA trực quan</h2>
@@ -560,69 +559,6 @@
               <div id="diagram-status-box" class="callout callout-info">
                 Sẵn sàng minh họa chu trình 3 bước SOA. Nhấn nút bên trên hoặc chọn <strong>Trình diễn tự động</strong>.
               </div>
-            </div>
-
-            <div class="card">
-              <div class="card-header">
-                <div>
-                  <h2>Kịch bản Nghiệp vụ Thực tế (1-Click)</h2>
-                  <p class="card-desc">Chạy nhanh các chuỗi gọi dịch vụ phổ biến trong thực tế.</p>
-                </div>
-                <span class="badge badge-purple">Live Demo</span>
-              </div>
-              <div class="scenario-list">
-                <div class="scenario-item">
-                  <div class="scenario-left">
-                    <span class="scenario-num">01</span>
-                    <div>
-                      <strong>Thanh toán VNPay &amp; Gửi Email xác nhận</strong>
-                      <p>Auth cấp Token → Payment thu tiền → Notification gửi Email.</p>
-                    </div>
-                  </div>
-                  <button class="btn btn-sm btn-primary" data-quick="pay-notify">Chạy →</button>
-                </div>
-                <div class="scenario-item">
-                  <div class="scenario-left">
-                    <span class="scenario-num">02</span>
-                    <div>
-                      <strong>Báo giá Vận chuyển GHN &amp; Thời tiết (SOAP)</strong>
-                      <p>Gọi dịch vụ Shipping + Weather từ Mobile App qua SOAP/XML.</p>
-                    </div>
-                  </div>
-                  <button class="btn btn-sm btn-primary" data-quick="ship-weather">Chạy →</button>
-                </div>
-                <div class="scenario-item">
-                  <div class="scenario-left">
-                    <span class="scenario-num">03</span>
-                    <div>
-                      <strong>Tự chuyển máy chủ dự phòng (Failover)</strong>
-                      <p>Tắt Weather Node-1 → Tự động định tuyến sang Node-2.</p>
-                    </div>
-                  </div>
-                  <button class="btn btn-sm btn-primary" data-quick="self-healing">Chạy →</button>
-                </div>
-                <div class="scenario-item">
-                  <div class="scenario-left">
-                    <span class="scenario-num">04</span>
-                    <div>
-                      <strong>Đổi Database SQL → NoSQL không sửa Client</strong>
-                      <p>Thay đổi kho dữ liệu bên dưới nhưng API trả về giữ nguyên.</p>
-                    </div>
-                  </div>
-                  <button class="btn btn-sm btn-primary" data-quick="loose-coupling">Chạy →</button>
-                </div>
-                <div class="scenario-item">
-                  <div class="scenario-left">
-                    <span class="scenario-num">05</span>
-                    <div>
-                      <strong>Đặt hàng 4 bước &amp; Tự động hoàn kho khi lỗi</strong>
-                      <p>Kho → Thanh toán lỗi → Tự hoàn tồn kho an toàn dữ liệu.</p>
-                    </div>
-                  </div>
-                  <button class="btn btn-sm btn-primary" data-quick="order-compensation">Chạy →</button>
-                </div>
-              </div>
-            </div>
           </div>
 
           <div class="card mt-16">
@@ -860,6 +796,16 @@
                     <span class="toggle-track"></span>
                     <span>Bật <strong>Rate Limit</strong> (tối đa 5 req / 10 giây → trả <code>429</code>)</span>
                   </label>
+                  <label class="switch-label">
+                    <input type="checkbox" class="toggle-input" id="chk-circuit-breaker" />
+                    <span class="toggle-track"></span>
+                    <span>Bật <strong>Circuit Breaker</strong> (3 lỗi liên tiếp → ngắt mạch <code>503</code>)</span>
+                  </label>
+                  <label class="switch-label">
+                    <input type="checkbox" class="toggle-input" id="chk-cache-enabled" />
+                    <span class="toggle-track"></span>
+                    <span>Bật <strong>Gateway Cache</strong> (TTL 30s → trả <code>X-SOA-Cache: HIT</code>)</span>
+                  </label>
                 </div>
               </div>
 
@@ -899,6 +845,7 @@
               <button class="filter-pill" data-reg-filter="AUTH">Yêu cầu Token</button>
               <button class="filter-pill" data-reg-filter="PUBLIC">Công khai</button>
             </div>
+            <div id="registry-probe-result" class="visual-result hidden mb-10"></div>
             <div class="table-wrap">
               <table class="data-table">
                 <thead>
@@ -923,7 +870,7 @@
                 <h2>Bản đồ Phụ thuộc Dịch vụ (Service Dependency Topology)</h2>
                 <p class="card-desc">Phân tích tác động trước khi cập nhật/hủy đăng ký dịch vụ lõi trên Registry.</p>
               </div>
-              <button type="button" class="btn btn-sm btn-secondary" id="btn-reg-open-contracts">Mở Hợp đồng &amp; WSDL</button>
+              <span class="badge badge-blue">Topology Map</span>
             </div>
             <div id="registry-dependency-map" class="grid-3"></div>
           </div>
@@ -953,8 +900,10 @@
                 </div>
                 <div class="btn-group">
                   <button class="btn btn-xs btn-active-choice" id="btn-contract-json">JSON Schema</button>
+                  <button class="btn btn-xs btn-outline" id="btn-contract-openapi">OpenAPI 3.0</button>
                   <button class="btn btn-xs btn-outline" id="btn-contract-wsdl">WSDL (Spring Boot)</button>
                   <button class="btn btn-xs btn-outline" id="btn-validate-contract">Kiểm thử Payload</button>
+                  <button class="btn btn-xs btn-primary" id="btn-live-contract-test">Gọi Live Endpoint</button>
                   <button class="btn btn-xs btn-outline" id="btn-download-contract">↓ Tải file</button>
                   <button class="btn btn-xs btn-outline" id="btn-copy-contract">Sao chép</button>
                 </div>
@@ -1095,7 +1044,6 @@
                   <button class="btn btn-accent flex-1" id="btn-consumer-execute">Gọi dịch vụ</button>
                   <button class="btn btn-outline" id="btn-multichannel-test" title="Gọi đồng thời Web, Mobile và Desktop">Test 3 kênh</button>
                   <button class="btn btn-outline" id="btn-compare-protocols" title="So sánh REST/JSON và SOAP/XML song song">JSON vs SOAP</button>
-                  <button class="btn btn-outline" id="btn-stress-test" title="Gửi 6 request liên tiếp để kiểm thử Rate Limit 429">Stress 6x</button>
                 </div>
               </div>
 
@@ -1126,6 +1074,7 @@
                 <span>Protocol: —</span>
                 <span>Latency: —</span>
                 <span>SLA: —</span>
+                <span>Cache: —</span>
                 <span>Size: —</span>
               </div>
 
@@ -1166,22 +1115,26 @@
 
         <!-- ==================== TAB 4B: WORKFLOW COMPOSER & ORDER LEDGER ==================== -->
         <section id="tab-workflow" class="tab-panel">
-          <div class="grid-2">
-            <!-- Custom SOA Workflow Composer -->
+          <div class="grid-2 wf-split-grid">
+            <!-- Left: Custom SOA Workflow Composer -->
             <div class="card" id="workflow-composer-card">
               <div class="card-header">
                 <div>
-                  <h2>Trình Điều phối Chuỗi Dịch vụ (Workflow Composer)</h2>
-                  <p class="card-desc">Chọn nhiều dịch vụ đơn lẻ để ghép thành 1 quy trình nghiệp vụ liên hoàn và lưu vào MySQL.</p>
+                  <h2>Trình Điều phối Chuỗi Dịch vụ</h2>
+                  <p class="card-desc">Ghép nối linh hoạt các dịch vụ thành quy trình liên hoàn và lưu thật vào MySQL.</p>
                 </div>
-                <div class="btn-group">
-                  <button type="button" class="btn btn-xs btn-outline" data-wf-preset="ecommerce">Mẫu: E-Commerce</button>
-                  <button type="button" class="btn btn-xs btn-outline" data-wf-preset="weather-alert">Mẫu: Cảnh báo Thời tiết</button>
-                  <button type="button" class="btn btn-xs btn-outline" data-wf-preset="missing-auth">Mẫu: Thiếu Auth</button>
-                </div>
+                <span class="badge badge-blue">Orchestration</span>
               </div>
 
-              <div class="wf-step-toggles" id="wf-step-toggles">
+              <div class="wf-preset-bar">
+                <span class="wf-preset-label">Mẫu nhanh:</span>
+                <button type="button" class="btn btn-xs btn-outline" data-wf-preset="ecommerce">E-Commerce (4 bước)</button>
+                <button type="button" class="btn btn-xs btn-outline" data-wf-preset="weather-alert">Thời tiết + TB</button>
+                <button type="button" class="btn btn-xs btn-outline" data-wf-preset="saga-rollback">Saga Hoàn tiền</button>
+                <button type="button" class="btn btn-xs btn-outline" data-wf-preset="missing-auth">Thiếu Auth (401)</button>
+              </div>
+
+              <div class="wf-step-toggles mt-10" id="wf-step-toggles">
                 <label class="wf-chip"><input type="checkbox" value="auth" checked /> <span>1. Auth</span></label>
                 <label class="wf-chip"><input type="checkbox" value="payment" checked /> <span>2. Payment</span></label>
                 <label class="wf-chip"><input type="checkbox" value="shipping" checked /> <span>3. Shipping</span></label>
@@ -1192,85 +1145,93 @@
 
               <div class="form-grid mt-12">
                 <div class="form-row">
-                  <label>Cổng thanh toán</label>
+                  <label for="wf-payment-method">Cổng thanh toán</label>
                   <select id="wf-payment-method">
-                    <option value="VNPAY">VNPay</option>
-                    <option value="MOMO">MoMo</option>
-                    <option value="VISA">Visa</option>
+                    <option value="VNPAY">VNPay QR</option>
+                    <option value="MOMO">Ví MoMo</option>
+                    <option value="VISA">Thẻ Visa</option>
                   </select>
                 </div>
                 <div class="form-row">
-                  <label>Số tiền (VND)</label>
-                  <input type="number" id="wf-amount" value="450000" min="1000" />
+                  <label for="wf-amount">Số tiền (VND)</label>
+                  <input type="number" id="wf-amount" value="450000" min="1000" step="1000" />
                 </div>
                 <div class="form-row">
-                  <label>Thành phố</label>
+                  <label for="wf-carrier">Đơn vị vận chuyển</label>
+                  <select id="wf-carrier">
+                    <option value="GHN">Giao Hàng Nhanh (GHN)</option>
+                    <option value="GHTK">GHTK</option>
+                    <option value="VIETTEL_POST">Viettel Post</option>
+                  </select>
+                </div>
+                <div class="form-row">
+                  <label for="wf-city">Thành phố</label>
                   <select id="wf-city">
                     <option value="Ha Noi">Hà Nội</option>
-                    <option value="TP.HCM">TP.HCM</option>
+                    <option value="TP.HCM">TP. Hồ Chí Minh</option>
                     <option value="Da Nang">Đà Nẵng</option>
+                    <option value="InvalidCity">InvalidCity (Test lỗi Saga 404)</option>
                   </select>
                 </div>
-                <div class="form-row">
-                  <label>Email nhận thông báo</label>
+                <div class="form-row full">
+                  <label for="wf-recipient">Email nhận thông báo</label>
                   <input type="text" id="wf-recipient" value="khachhang@example.com" />
                 </div>
               </div>
 
-              <div class="mt-12 btn-group">
-                <button type="button" class="btn btn-primary flex-1" id="btn-run-workflow">Chạy Chuỗi Điều phối (Orchestrate)</button>
-                <button type="button" class="btn btn-outline" id="btn-wf-to-consumer">Gọi đơn lẻ ở Consumer</button>
+              <div class="wf-action-footer mt-12">
+                <label class="switch-label">
+                  <input type="checkbox" class="toggle-input" id="wf-enable-saga" checked />
+                  <span class="toggle-track"></span>
+                  <span>Bật <strong>Saga Rollback</strong> (Hoàn tiền khi bước sau lỗi)</span>
+                </label>
+                <button type="button" class="btn btn-primary" id="btn-run-workflow">▶ Chạy Chuỗi Điều phối</button>
               </div>
               <div id="workflow-results" class="visual-result hidden"></div>
             </div>
 
-            <!-- Order Ledger & Refund -->
+            <!-- Right: Direct Order Checkout + Order Ledger -->
             <div class="card" id="order-ledger-card">
               <div class="card-header">
                 <div>
-                  <h2>Sổ Đơn hàng &amp; Hoàn tiền (Order Ledger)</h2>
-                  <p class="card-desc">Các đơn hàng lưu trên MySQL qua <code>order-composite-service</code>; hỗ trợ hoàn tiền &amp; hoàn kho.</p>
+                  <h2>Đặt hàng Tổng hợp &amp; Sổ Đơn hàng</h2>
+                  <p class="card-desc">Thực thi trực tiếp <code>order-composite-service</code> (4 bước Saga) và quản lý đơn hàng trên MySQL.</p>
                 </div>
-                <div class="btn-group">
-                  <span class="badge badge-blue" id="orders-count-badge">0 đơn</span>
-                  <button type="button" class="btn btn-xs btn-primary" id="btn-new-order-shortcut">+ Đặt đơn mới</button>
+                <span class="badge badge-purple" id="orders-count-badge">0 đơn</span>
+              </div>
+
+              <form id="form-direct-order" class="direct-order-box">
+                <div class="form-grid">
+                  <div class="form-row">
+                    <label for="direct-order-product">Sản phẩm từ Kho MySQL</label>
+                    <select id="direct-order-product"></select>
+                  </div>
+                  <div class="form-row">
+                    <label for="direct-order-qty">Số lượng</label>
+                    <input type="number" id="direct-order-qty" value="1" min="1" max="20" />
+                  </div>
+                  <div class="form-row full">
+                    <label for="direct-order-address">Địa chỉ giao nhận</label>
+                    <input type="text" id="direct-order-address" value="144 Xuân Thủy, Cầu Giấy, Hà Nội" required />
+                  </div>
                 </div>
+                <div class="direct-order-footer mt-10">
+                  <div class="direct-order-total">
+                    <span class="muted">Tạm tính:</span>
+                    <strong id="direct-order-estimate">—</strong>
+                  </div>
+                  <button type="submit" class="btn btn-accent" id="btn-place-direct-order">Đặt hàng ngay (4 bước Saga)</button>
+                </div>
+              </form>
+
+              <div id="direct-order-result" class="visual-result hidden"></div>
+
+              <div class="ledger-section-head">
+                <span>Đơn hàng đã lưu trên MySQL</span>
+                <span class="muted" style="font-size:11.5px">Hỗ trợ Hóa đơn · Vận đơn · Hoàn kho</span>
               </div>
               <div id="orders-ledger-list" class="orders-list">
-                <div class="muted">Chưa có đơn hàng nào. Hãy gọi <code>order-composite-service</code> để tạo đơn hàng mới.</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="card mt-16">
-            <div class="card-header">
-              <div>
-                <h2>Kịch bản Nghiệp vụ 1-Click cho Khách hàng</h2>
-                <p class="card-desc">Chạy nhanh các chuỗi dịch vụ hoàn chỉnh và tự động lưu đơn hàng / biên lai / vận đơn vào MySQL.</p>
-              </div>
-              <span class="badge badge-purple">E2E Client Flow</span>
-            </div>
-            <div class="grid-3">
-              <div class="scenario-item">
-                <div>
-                  <strong>1. Thanh toán VNPay + Gửi Email</strong>
-                  <p>Auth → Thanh toán 750.000đ → Thông báo Email</p>
-                </div>
-                <button type="button" class="btn btn-sm btn-primary" data-consumer-quick="pay-notify">Chạy →</button>
-              </div>
-              <div class="scenario-item">
-                <div>
-                  <strong>2. Vận chuyển GHN + Thời tiết</strong>
-                  <p>Báo giá GHN (Đà Nẵng) + Dự báo thời tiết SOAP</p>
-                </div>
-                <button type="button" class="btn btn-sm btn-secondary" data-consumer-quick="ship-weather">Chạy →</button>
-              </div>
-              <div class="scenario-item">
-                <div>
-                  <strong>3. Đặt hàng &amp; Hoàn kho Saga</strong>
-                  <p>Giả lập thanh toán lỗi → Tự động hoàn tồn kho SP01</p>
-                </div>
-                <button type="button" class="btn btn-sm btn-accent" data-consumer-quick="order-compensation">Chạy →</button>
+                <div class="empty-ledger-box">Chưa có đơn hàng nào. Chọn sản phẩm phía trên và nhấn <strong>Đặt hàng ngay</strong> để tạo đơn qua Saga Orchestrator.</div>
               </div>
             </div>
           </div>
@@ -1555,15 +1516,6 @@
                 <button type="button" class="btn btn-sm btn-outline" id="btn-db-export-table">⬇ Xuất bảng JSON</button>
               </div>
             </div>
-            <div class="filter-pills mb-10" id="db-table-tabs">
-                <button class="filter-pill active" data-db-table="students">Hồ sơ (students)</button>
-                <button class="filter-pill" data-db-table="inventory">Sản phẩm (inventory)</button>
-                <button class="filter-pill" data-db-table="payments">Thanh toán (payments)</button>
-                <button class="filter-pill" data-db-table="shipments">Vận đơn (shipments)</button>
-                <button class="filter-pill" data-db-table="notifications">Thông báo (notifications)</button>
-                <button class="filter-pill" data-db-table="orders">Đơn hàng (orders)</button>
-                <button class="filter-pill" data-db-table="users">Tài khoản (users)</button>
-            </div>
             <div class="table-wrap" id="db-table-wrap"></div>
           </div>
         </section>
@@ -1578,7 +1530,6 @@
               </div>
               <div class="btn-group">
                 <button type="button" class="btn btn-sm btn-outline" id="btn-prov-export-report">⬇ Xuất Báo cáo JSON</button>
-                <button type="button" class="btn btn-sm btn-outline" id="btn-prov-to-db">Mở Quản trị MySQL</button>
                 <button type="button" class="btn btn-sm btn-primary" id="btn-prov-metrics-refresh">↻ Cập nhật số liệu</button>
               </div>
             </div>
@@ -1603,7 +1554,7 @@
                   <h2>Trạng thái Tài nguyên &amp; Kho</h2>
                   <p class="card-desc">Số dư tồn kho hiện tại và các cấu hình kiến trúc đang bật.</p>
                 </div>
-                <button type="button" class="btn btn-xs btn-outline" id="btn-prov-restock-2">↺ Nhập lại kho</button>
+                <span class="badge badge-purple">Runtime Resource</span>
               </div>
               <div id="provider-resource-summary" class="scenario-list"></div>
             </div>
@@ -1631,7 +1582,6 @@
               </div>
               <div class="btn-group">
                 <input type="text" id="receipts-search-input" class="input-sm" placeholder="Tìm mã GD, vận đơn, người nhận..." />
-                <button type="button" class="btn btn-sm btn-accent" id="btn-receipts-new-call">Gọi dịch vụ mới</button>
                 <button type="button" class="btn btn-sm btn-outline" id="btn-receipts-refresh">↻ Làm mới</button>
               </div>
             </div>
@@ -1702,8 +1652,53 @@
                 <span class="toggle-track"></span>
                 <span>Bật <strong>Rate Limit</strong> (5 req / 10 giây)</span>
               </label>
+              <label class="switch-label">
+                <input type="checkbox" class="toggle-input" id="chk-ops-cb" />
+                <span class="toggle-track"></span>
+                <span>Bật <strong>Circuit Breaker</strong> (3 lỗi → OPEN 503)</span>
+              </label>
+              <label class="switch-label">
+                <input type="checkbox" class="toggle-input" id="chk-ops-cache" />
+                <span class="toggle-track"></span>
+                <span>Bật <strong>Gateway Cache</strong> (TTL 30s → HIT ~1ms)</span>
+              </label>
             </div>
+            <div class="db-metrics-grid mb-10" id="ops-qos-kpis"></div>
             <div id="ops-stress-result" class="visual-result hidden"></div>
+          </div>
+
+          <!-- NEW FEATURE: GATEWAY RESPONSE CACHE SHIELD (TTL 30s) -->
+          <div class="card mt-16" id="ops-cache-card">
+            <div class="card-header">
+              <div>
+                <h2>Bộ nhớ đệm Phản hồi Gateway (Response Cache: TTL 30s)</h2>
+                <p class="card-desc">Lưu tạm kết quả cho các dịch vụ tra cứu (<code>Weather</code>, <code>Student</code>) để phục vụ tức thì <code>X-SOA-Cache: HIT</code> và tự vô hiệu hóa khi MySQL thay đổi.</p>
+              </div>
+              <div class="btn-group">
+                <span class="badge badge-blue" id="ops-cache-mode-badge">Gateway Cache: TẮT</span>
+                <button type="button" class="btn btn-sm btn-primary" id="btn-ops-demo-cache">⚡ Demo Cache HIT (250ms → 1ms)</button>
+                <button type="button" class="btn btn-sm btn-outline" id="btn-ops-clear-cache">↺ Xóa Cache</button>
+              </div>
+            </div>
+            <div id="ops-cache-demo-banner" class="visual-result hidden mb-10"></div>
+            <div class="db-metrics-grid" id="ops-cache-kpis"></div>
+          </div>
+
+          <!-- NEW FEATURE: CIRCUIT BREAKER SHIELD (CLOSED -> OPEN -> HALF_OPEN) -->
+          <div class="card mt-16" id="ops-circuit-breaker-card">
+            <div class="card-header">
+              <div>
+                <h2>Bảo vệ Ngắt mạch Tự động (Circuit Breaker: CLOSED → OPEN → HALF_OPEN)</h2>
+                <p class="card-desc">Tự động ngắt mạch (trả <code>503 CIRCUIT_OPEN</code> tức thì) khi dịch vụ lỗi 3 lần liên tiếp để tránh sập dây chuyền, tự thử <code>HALF_OPEN</code> sau 15 giây.</p>
+              </div>
+              <div class="btn-group">
+                <span class="badge badge-blue" id="ops-cb-mode-badge">Auto CB: TẮT</span>
+                <button type="button" class="btn btn-sm btn-primary" id="btn-ops-demo-cb">⚡ Demo Trip 3x Lỗi</button>
+                <button type="button" class="btn btn-sm btn-outline" id="btn-ops-reset-all-cb">↺ Đóng tất cả (CLOSED)</button>
+              </div>
+            </div>
+            <div id="ops-cb-demo-banner" class="visual-result hidden mb-10"></div>
+            <div id="ops-circuit-grid" class="cb-grid"></div>
           </div>
 
           <div class="grid-2 mt-16">
@@ -1724,7 +1719,6 @@
                 </div>
                 <div class="btn-group">
                   <button type="button" class="btn btn-xs btn-outline" id="btn-ops-export-errors">↓ Xuất Lỗi JSON</button>
-                  <button type="button" class="btn btn-xs btn-outline" id="btn-ops-to-faultlab">Mở Fault Lab</button>
                 </div>
               </div>
               <div id="ops-error-logs" class="orders-list"></div>

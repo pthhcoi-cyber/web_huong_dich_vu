@@ -229,6 +229,105 @@ public class RegistryController {
                 .body(wsdl);
     }
 
+    @GetMapping("/openapi/{id}")
+    public ResponseEntity<Map<String, Object>> getServiceOpenApi(@PathVariable("id") String id) {
+        ServiceMetadata svc = stateService.findById(id);
+        if (svc == null) {
+            return ResponseEntity.status(404).body(Map.of("error", "Service not found: " + id));
+        }
+        Map<String, Object> reqProps = new LinkedHashMap<>();
+        if (svc.getContract() != null && svc.getContract().getInputSchema() != null) {
+            svc.getContract().getInputSchema().forEach((k, v) ->
+                    reqProps.put(k, Map.of("type", inferJsonType(v), "description", String.valueOf(v))));
+        }
+        Map<String, Object> respProps = new LinkedHashMap<>();
+        if (svc.getContract() != null && svc.getContract().getOutputSchema() != null) {
+            svc.getContract().getOutputSchema().forEach((k, v) ->
+                    respProps.put(k, Map.of("type", inferJsonType(v), "description", String.valueOf(v))));
+        }
+
+        Map<String, Object> postOp = new LinkedHashMap<>();
+        postOp.put("summary", svc.getName());
+        postOp.put("description", svc.getDescription());
+        postOp.put("operationId", svc.getId());
+        if (svc.isRequiresAuth()) {
+            postOp.put("security", List.of(Map.of("bearerAuth", List.of())));
+        }
+        postOp.put("requestBody", Map.of(
+                "required", true,
+                "content", Map.of("application/json", Map.of("schema", Map.of("type", "object", "properties", reqProps)))
+        ));
+        postOp.put("responses", Map.of(
+                "200", Map.of(
+                        "description", "Successful SOA Response",
+                        "content", Map.of("application/json", Map.of("schema", Map.of("type", "object", "properties", respProps)))
+                )
+        ));
+
+        Map<String, Object> spec = new LinkedHashMap<>();
+        spec.put("openapi", "3.0.3");
+        spec.put("info", Map.of(
+                "title", svc.getName(),
+                "version", svc.getVersion(),
+                "description", svc.getDescription()
+        ));
+        spec.put("servers", List.of(Map.of("url", "http://localhost:8080")));
+        spec.put("paths", Map.of(svc.getEndpoint(), Map.of("post", postOp)));
+        if (svc.isRequiresAuth()) {
+            spec.put("components", Map.of(
+                    "securitySchemes", Map.of("bearerAuth", Map.of("type", "http", "scheme", "bearer"))
+            ));
+        }
+
+        return ResponseEntity.ok()
+                .header("X-SOA-Protocol", "OpenAPI/3.0")
+                .body(spec);
+    }
+
+    @GetMapping("/probe")
+    public ResponseEntity<Map<String, Object>> probeRegistryServices() {
+        List<ServiceMetadata> services = stateService.findServices("", true);
+        Map<String, Map<String, Object>> cbById = new LinkedHashMap<>();
+        for (Map<String, Object> cb : stateService.getCircuitBreakersSnapshot()) {
+            cbById.put(String.valueOf(cb.get("serviceId")), cb);
+        }
+        int healthy = 0;
+        int degraded = 0;
+        int stale = 0;
+        List<Map<String, Object>> checks = new java.util.ArrayList<>();
+        for (ServiceMetadata s : services) {
+            Map<String, Object> cb = cbById.getOrDefault(s.getId(), Map.of("state", "CLOSED"));
+            boolean isOpen = "OPEN".equals(cb.get("state"));
+            boolean isStale = s.isStaleEndpoint();
+            boolean ok = "UP".equalsIgnoreCase(s.getStatus()) && !isOpen && !isStale;
+            if (ok) healthy++;
+            else degraded++;
+            if (isStale) stale++;
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("id", s.getId());
+            row.put("name", s.getName());
+            row.put("endpoint", s.getEndpoint());
+            row.put("status", isOpen ? "CIRCUIT_OPEN" : s.getStatus());
+            row.put("staleEndpoint", isStale);
+            row.put("healthy", ok);
+            checks.add(row);
+        }
+        Map<String, Object> summary = new LinkedHashMap<>();
+        summary.put("total", services.size());
+        summary.put("healthy", healthy);
+        summary.put("degraded", degraded);
+        summary.put("stale", stale);
+        summary.put("checks", checks);
+        return ResponseEntity.ok(summary);
+    }
+
+    private String inferJsonType(String desc) {
+        String lower = desc == null ? "" : desc.toLowerCase();
+        if (lower.startsWith("number") || lower.contains("integer")) return "number";
+        if (lower.startsWith("boolean")) return "boolean";
+        return "string";
+    }
+
     private String escapeXml(String s) {
         if (s == null) return "";
         return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");

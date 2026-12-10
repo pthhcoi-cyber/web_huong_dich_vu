@@ -23,6 +23,9 @@ public class SoaStateService {
 
     private static final int MAX_TRACE_LOGS = 80;
     private static final int RATE_LIMIT_MAX_PER_10S = 5;
+    private static final int CB_FAILURE_THRESHOLD = 3;
+    private static final long CB_OPEN_COOLDOWN_MS = 15_000L;
+    private static final long CACHE_TTL_MS = 30_000L;
     private static final Set<String> CORE_SERVICE_IDS = Set.of(
             "auth-service",
             "student-service",
@@ -52,6 +55,10 @@ public class SoaStateService {
     private final Map<String, WeatherInfo> weatherDb = new LinkedHashMap<>();
     private final Map<String, TokenInfo> issuedTokens = new ConcurrentHashMap<>();
     private final Map<String, String> studioSessions = new ConcurrentHashMap<>();
+    private final Map<String, CircuitBreakerState> circuitBreakers = new ConcurrentHashMap<>();
+    private final Map<String, CachedServiceResponse> responseCache = new ConcurrentHashMap<>();
+    private final AtomicLong cacheHits = new AtomicLong(0);
+    private final AtomicLong cacheMisses = new AtomicLong(0);
     private final Deque<Long> rateLimitWindow = new ArrayDeque<>();
     private final AtomicLong traceSeq = new AtomicLong(System.currentTimeMillis());
 
@@ -404,6 +411,8 @@ public class SoaStateService {
         }
         providerConfig.resetDefaults();
         rateLimitWindow.clear();
+        circuitBreakers.clear();
+        clearServiceCache();
         orderRepository.deleteAll();
         inventoryRepository.deleteAll();
         seedDefaultInventory();
@@ -475,6 +484,15 @@ public class SoaStateService {
         return toTraceModel(entity);
     }
 
+    @Transactional
+    public synchronized void incrementServiceCallStat(String serviceId) {
+        if (serviceId == null || serviceId.isBlank()) return;
+        serviceRegistryRepository.findById(serviceId.trim()).ifPresent(e -> {
+            e.setCallCount(e.getCallCount() + 1);
+            serviceRegistryRepository.save(e);
+        });
+    }
+
     private void recordServiceCallStat(String target) {
         if (target == null) return;
         String lower = target.toLowerCase();
@@ -487,10 +505,18 @@ public class SoaStateService {
         else if (lower.contains("notification")) svcId = "notification-service";
         else if (lower.contains("shipping")) svcId = "shipping-service";
         if (svcId != null) {
-            serviceRegistryRepository.findById(svcId).ifPresent(e -> {
+            incrementServiceCallStat(svcId);
+            return;
+        }
+        // Match dynamically registered services by id or display name
+        for (ServiceRegistryEntity e : serviceRegistryRepository.findAll()) {
+            String eid = e.getId() == null ? "" : e.getId().toLowerCase();
+            String ename = e.getName() == null ? "" : e.getName().toLowerCase();
+            if ((!eid.isEmpty() && lower.contains(eid)) || (!ename.isEmpty() && lower.contains(ename))) {
                 e.setCallCount(e.getCallCount() + 1);
                 serviceRegistryRepository.save(e);
-            });
+                return;
+            }
         }
     }
 
@@ -636,6 +662,8 @@ public class SoaStateService {
         }
         result.put("serviceStats", stats);
         result.put("activeTokensCount", issuedTokens.size());
+        result.put("circuitBreakers", getCircuitBreakersSnapshot());
+        result.put("cacheStats", getCacheStatsSnapshot());
         return result;
     }
 
@@ -651,6 +679,8 @@ public class SoaStateService {
         copy.setOrderEnableCompensation(providerConfig.isOrderEnableCompensation());
         copy.setSimulatedLatencyMs(providerConfig.getSimulatedLatencyMs());
         copy.setRateLimitEnabled(providerConfig.isRateLimitEnabled());
+        copy.setCircuitBreakerEnabled(providerConfig.isCircuitBreakerEnabled());
+        copy.setResponseCacheEnabled(providerConfig.isResponseCacheEnabled());
         return copy;
     }
 
@@ -736,6 +766,21 @@ public class SoaStateService {
             providerConfig.setRateLimitEnabled(enabled);
             if (!enabled) rateLimitWindow.clear();
         }
+        if (patch.containsKey("circuitBreakerEnabled")) {
+            boolean cbEnabled = Boolean.TRUE.equals(patch.get("circuitBreakerEnabled"));
+            providerConfig.setCircuitBreakerEnabled(cbEnabled);
+            if (!cbEnabled) circuitBreakers.clear();
+        }
+        if (patch.containsKey("responseCacheEnabled")) {
+            boolean cacheEnabled = Boolean.TRUE.equals(patch.get("responseCacheEnabled"));
+            providerConfig.setResponseCacheEnabled(cacheEnabled);
+            if (!cacheEnabled) clearServiceCache();
+        }
+        // Invalidate cache if storage engine, breaking change, or node failover switches
+        if (patch.containsKey("studentStorageEngine") || patch.containsKey("studentBreakingChange")
+                || patch.containsKey("weatherPrimaryUp") || patch.containsKey("weatherSelfHealing")) {
+            responseCache.clear();
+        }
 
         serviceRegistryRepository.findById("weather-service").ifPresent(w -> {
             if (providerConfig.isWeatherPrimaryUp()) w.setStatus("UP");
@@ -768,6 +813,185 @@ public class SoaStateService {
         rateLimitWindow.addLast(now);
         return true;
     }
+
+    // ==================== CIRCUIT BREAKER STATE MACHINE ====================
+
+    public synchronized Map<String, Object> checkCircuitBeforeCall(String serviceId) {
+        if (!providerConfig.isCircuitBreakerEnabled() || serviceId == null || serviceId.isBlank()) {
+            return Map.of("allowed", true, "state", "CLOSED");
+        }
+        CircuitBreakerState cb = circuitBreakers.computeIfAbsent(serviceId, k -> new CircuitBreakerState());
+        long now = System.currentTimeMillis();
+        if ("OPEN".equals(cb.state)) {
+            long elapsed = now - cb.openedAtMs;
+            if (elapsed >= CB_OPEN_COOLDOWN_MS) {
+                cb.state = "HALF_OPEN";
+                return Map.of("allowed", true, "state", "HALF_OPEN", "failureCount", cb.failureCount, "tripCount", cb.tripCount);
+            }
+            long retrySec = Math.max(1L, (long) Math.ceil((CB_OPEN_COOLDOWN_MS - elapsed) / 1000.0));
+            return Map.of(
+                    "allowed", false,
+                    "state", "OPEN",
+                    "failureCount", cb.failureCount,
+                    "tripCount", cb.tripCount,
+                    "retryAfterSec", retrySec
+            );
+        }
+        return Map.of("allowed", true, "state", cb.state, "failureCount", cb.failureCount, "tripCount", cb.tripCount);
+    }
+
+    public synchronized void recordCircuitOutcome(String serviceId, boolean success) {
+        if (!providerConfig.isCircuitBreakerEnabled() || serviceId == null || serviceId.isBlank()) {
+            return;
+        }
+        CircuitBreakerState cb = circuitBreakers.computeIfAbsent(serviceId, k -> new CircuitBreakerState());
+        if (success) {
+            boolean recovered = !"CLOSED".equals(cb.state);
+            cb.failureCount = 0;
+            cb.openedAtMs = 0L;
+            cb.state = "CLOSED";
+            if (recovered) {
+                addTraceLog("FAILOVER", "Circuit Breaker", serviceId, "GATEWAY", 200, 1,
+                        "Thăm dò thành công -> Mạch " + serviceId + " đóng lại về CLOSED (Hoạt động bình thường)",
+                        Map.of("serviceId", serviceId), Map.of("circuitState", "CLOSED"));
+            }
+            return;
+        }
+
+        cb.failureCount++;
+        if ("HALF_OPEN".equals(cb.state) || cb.failureCount >= CB_FAILURE_THRESHOLD) {
+            boolean newlyOpened = !"OPEN".equals(cb.state);
+            cb.state = "OPEN";
+            cb.openedAtMs = System.currentTimeMillis();
+            if (newlyOpened) {
+                cb.tripCount++;
+                addTraceLog("FAILOVER", "Circuit Breaker", serviceId, "GATEWAY", 503, 1,
+                        "Ngắt mạch tự động (TRIP): " + serviceId + " vượt ngưỡng " + CB_FAILURE_THRESHOLD + " lỗi -> OPEN (Fail-Fast " + (CB_OPEN_COOLDOWN_MS / 1000) + "s)",
+                        Map.of("serviceId", serviceId, "failures", cb.failureCount), Map.of("circuitState", "OPEN", "tripCount", cb.tripCount));
+            }
+        }
+    }
+
+    public synchronized Map<String, Object> controlCircuitBreaker(String serviceId, String action) {
+        if (serviceId == null || serviceId.isBlank()) {
+            return Map.of("error", "Thiếu mã dịch vụ");
+        }
+        CircuitBreakerState cb = circuitBreakers.computeIfAbsent(serviceId.trim(), k -> new CircuitBreakerState());
+        String act = action == null ? "RESET" : action.trim().toUpperCase();
+        switch (act) {
+            case "HALF_OPEN" -> {
+                cb.state = "HALF_OPEN";
+                cb.failureCount = 0;
+            }
+            case "TRIP" -> {
+                cb.state = "OPEN";
+                cb.failureCount = CB_FAILURE_THRESHOLD;
+                cb.openedAtMs = System.currentTimeMillis();
+                cb.tripCount++;
+            }
+            default -> {
+                cb.state = "CLOSED";
+                cb.failureCount = 0;
+                cb.openedAtMs = 0L;
+            }
+        }
+        return toCircuitMap(serviceId.trim(), cb);
+    }
+
+    public synchronized List<Map<String, Object>> getCircuitBreakersSnapshot() {
+        List<String> watchedIds = List.of(
+                "weather-service",
+                "student-service",
+                "payment-service",
+                "shipping-service",
+                "notification-service",
+                "order-composite-service"
+        );
+        List<Map<String, Object>> list = new ArrayList<>();
+        for (String id : watchedIds) {
+            CircuitBreakerState cb = circuitBreakers.computeIfAbsent(id, k -> new CircuitBreakerState());
+            if ("OPEN".equals(cb.state) && System.currentTimeMillis() - cb.openedAtMs >= CB_OPEN_COOLDOWN_MS) {
+                cb.state = "HALF_OPEN";
+            }
+            list.add(toCircuitMap(id, cb));
+        }
+        return list;
+    }
+
+    private Map<String, Object> toCircuitMap(String serviceId, CircuitBreakerState cb) {
+        long retrySec = 0L;
+        if ("OPEN".equals(cb.state)) {
+            long remain = CB_OPEN_COOLDOWN_MS - (System.currentTimeMillis() - cb.openedAtMs);
+            retrySec = Math.max(0L, (long) Math.ceil(remain / 1000.0));
+        }
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("serviceId", serviceId);
+        m.put("state", cb.state);
+        m.put("failureCount", cb.failureCount);
+        m.put("threshold", CB_FAILURE_THRESHOLD);
+        m.put("tripCount", cb.tripCount);
+        m.put("retryAfterSec", retrySec);
+        return m;
+    }
+
+    private static final class CircuitBreakerState {
+        String state = "CLOSED";
+        int failureCount = 0;
+        int tripCount = 0;
+        long openedAtMs = 0L;
+    }
+
+    // ==================== GATEWAY RESPONSE CACHE (TTL 30s) ====================
+
+    public synchronized CachedServiceResponse getCachedResponse(String cacheKey) {
+        if (!providerConfig.isResponseCacheEnabled() || cacheKey == null) {
+            return null;
+        }
+        CachedServiceResponse entry = responseCache.get(cacheKey);
+        if (entry == null) {
+            cacheMisses.incrementAndGet();
+            return null;
+        }
+        if (System.currentTimeMillis() - entry.cachedAtMs() > CACHE_TTL_MS) {
+            responseCache.remove(cacheKey);
+            cacheMisses.incrementAndGet();
+            return null;
+        }
+        cacheHits.incrementAndGet();
+        return entry;
+    }
+
+    public synchronized void putCachedResponse(String cacheKey, String body, String contentType, String protocolHeader) {
+        if (!providerConfig.isResponseCacheEnabled() || cacheKey == null || body == null) {
+            return;
+        }
+        responseCache.put(cacheKey, new CachedServiceResponse(body, contentType, protocolHeader, System.currentTimeMillis()));
+    }
+
+    public synchronized void clearServiceCache() {
+        responseCache.clear();
+        cacheHits.set(0);
+        cacheMisses.set(0);
+    }
+
+    public synchronized Map<String, Object> getCacheStatsSnapshot() {
+        long now = System.currentTimeMillis();
+        responseCache.entrySet().removeIf(e -> now - e.getValue().cachedAtMs() > CACHE_TTL_MS);
+        long hits = cacheHits.get();
+        long misses = cacheMisses.get();
+        long total = hits + misses;
+        double hitRatePct = total == 0 ? 0.0 : Math.round((hits * 1000.0) / total) / 10.0;
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("enabled", providerConfig.isResponseCacheEnabled());
+        m.put("activeEntries", responseCache.size());
+        m.put("hits", hits);
+        m.put("misses", misses);
+        m.put("hitRatePct", hitRatePct);
+        m.put("ttlSec", (int) (CACHE_TTL_MS / 1000L));
+        return m;
+    }
+
+    public record CachedServiceResponse(String body, String contentType, String protocolHeader, long cachedAtMs) {}
 
     public AuthCheckResult verifyBearerToken(String authHeader) {
         if (!providerConfig.isAuthEnforced()) {
@@ -1014,6 +1238,7 @@ public class SoaStateService {
     public StudentRecord upsertStudent(String studentId, String fullName, String className, String major, double gpa, String status) {
         StudentEntity entity = new StudentEntity(studentId.toUpperCase().trim(), fullName.trim(), className.trim(), major.trim(), gpa, status.trim());
         studentRepository.save(entity);
+        responseCache.clear(); // Auto-invalidate stale student lookups
         return new StudentRecord(entity.getStudentId(), entity.getFullName(), entity.getClassName(), entity.getMajor(), entity.getGpa(), entity.getStatus());
     }
 
@@ -1022,6 +1247,7 @@ public class SoaStateService {
         String id = studentId.toUpperCase().trim();
         if (!studentRepository.existsById(id)) return false;
         studentRepository.deleteById(id);
+        responseCache.clear();
         return true;
     }
 
@@ -1045,14 +1271,52 @@ public class SoaStateService {
         paymentRepository.save(new PaymentEntity(txId, orderRef, method, amountVnd, feeVnd, status, paidAt));
     }
 
+    /** Creates, computes fee, and persists a PaymentEntity transaction to MySQL. */
+    @Transactional
+    public PaymentEntity processDirectPayment(String orderRef, String method, long amountVnd) {
+        String cleanMethod = (method == null || method.isBlank()) ? "VNPAY" : method.trim().toUpperCase();
+        String cleanRef = (orderRef == null || orderRef.isBlank()) ? "ORD-LIVE" : orderRef.trim();
+        long feeVnd = Math.round(amountVnd * 0.005);
+        String txId = "TXN-" + Long.toHexString(System.currentTimeMillis()).toUpperCase() + "-" + (10 + secureRandom.nextInt(90));
+        String paidAt = Instant.now().toString();
+        return paymentRepository.save(new PaymentEntity(txId, cleanRef, cleanMethod, amountVnd, feeVnd, "PAID", paidAt));
+    }
+
     @Transactional
     public void saveNotificationRecord(String msgId, String channel, String recipient, String title, String message, String status, String deliveredAt) {
         notificationRepository.save(new NotificationEntity(msgId, channel, recipient, title, message, status, deliveredAt));
     }
 
+    /** Generates message id and persists a DELIVERED notification log to MySQL. */
+    @Transactional
+    public NotificationEntity sendAndSaveNotification(String channel, String recipient, String title, String message) {
+        String cleanChannel = (channel == null || channel.isBlank()) ? "EMAIL" : channel.trim().toUpperCase();
+        String cleanTitle = (title == null || title.isBlank()) ? "Thông báo từ SOA Service Hub" : title.trim();
+        String msgId = "MSG-" + Long.toHexString(System.currentTimeMillis()).toUpperCase() + "-" + (10 + secureRandom.nextInt(90));
+        String deliveredAt = Instant.now().toString();
+        return notificationRepository.save(new NotificationEntity(msgId, cleanChannel, recipient, cleanTitle, message, "DELIVERED", deliveredAt));
+    }
+
     @Transactional
     public ShipmentEntity saveShipmentRecord(String trackingCode, String carrier, String city, double weightKg, long feeVnd, int days, String status) {
         return shipmentRepository.save(new ShipmentEntity(trackingCode, carrier, city, weightKg, feeVnd, days, status, Instant.now().toString()));
+    }
+
+    /** Calculates shipping fee + ETA by carrier/destination and persists a new ShipmentEntity. */
+    @Transactional
+    public ShipmentEntity createAndSaveShipment(String carrier, String city, double weightKg) {
+        String cleanCarrier = (carrier == null || carrier.isBlank()) ? "GHN" : carrier.trim().toUpperCase();
+        String cleanCity = (city == null || city.isBlank()) ? "Ha Noi" : city.trim();
+        long baseFee = switch (cleanCarrier) {
+            case "GHTK" -> 22_000L;
+            case "VIETTEL_POST" -> 28_000L;
+            default -> 25_000L;
+        };
+        long extraRegion = cleanCity.equalsIgnoreCase("Ha Noi") ? 0L : 12_000L;
+        long shippingFeeVnd = baseFee + extraRegion + Math.round(Math.max(0, weightKg - 1.0) * 8_000L);
+        int estimatedDays = cleanCity.equalsIgnoreCase("Ha Noi") ? 1 : (cleanCity.equalsIgnoreCase("Da Nang") ? 2 : 3);
+        String trackingCode = cleanCarrier + "-" + (100_000 + secureRandom.nextInt(900_000));
+        return saveShipmentRecord(trackingCode, cleanCarrier, cleanCity, weightKg, shippingFeeVnd, estimatedDays, "READY_FOR_PICKUP");
     }
 
     @Transactional
@@ -1120,19 +1384,41 @@ public class SoaStateService {
         List<TraceLogEntity> logs = traceLogRepository.findAll();
         long totalRequests = logs.size();
         long errorCount = 0;
+        long error4xxCount = 0;
+        long error5xxCount = 0;
         long slaBreachCount = 0;
         long totalLatency = 0;
+        long maxLatencyMs = 0;
+        List<Long> latencies = new ArrayList<>(logs.size());
         Map<String, Long> protocolBreakdown = new LinkedHashMap<>();
 
         for (TraceLogEntity log : logs) {
-            if (log.getStatusCode() >= 400) errorCount++;
-            if (log.getLatencyMs() > 150) slaBreachCount++;
-            totalLatency += log.getLatencyMs();
+            int sc = log.getStatusCode();
+            if (sc >= 400) {
+                errorCount++;
+                if (sc >= 500) error5xxCount++;
+                else error4xxCount++;
+            }
+            long lat = log.getLatencyMs();
+            if (lat > 150) slaBreachCount++;
+            if (lat > maxLatencyMs) maxLatencyMs = lat;
+            latencies.add(lat);
+            totalLatency += lat;
             String proto = nonEmptyOr(str(log.getProtocol()), "REST/JSON");
             protocolBreakdown.merge(proto, 1L, Long::sum);
         }
 
+        long p95LatencyMs = 0;
+        if (!latencies.isEmpty()) {
+            Collections.sort(latencies);
+            int idx = Math.min(latencies.size() - 1, (int) Math.ceil(latencies.size() * 0.95) - 1);
+            p95LatencyMs = latencies.get(Math.max(0, idx));
+        }
+
         double errorRatePct = totalRequests == 0 ? 0.0 : Math.round((errorCount * 1000.0) / totalRequests) / 10.0;
+        double slaCompliancePct = totalRequests == 0
+                ? 100.0
+                : Math.round(((totalRequests - slaBreachCount) * 1000.0) / totalRequests) / 10.0;
         long avgLatencyMs = totalRequests == 0 ? 0L : Math.round((double) totalLatency / totalRequests);
 
         List<PaymentEntity> payments = paymentRepository.findAllByOrderByPaidAtDesc();
@@ -1157,9 +1443,14 @@ public class SoaStateService {
         Map<String, Object> res = new LinkedHashMap<>();
         res.put("totalRequests", totalRequests);
         res.put("errorCount", errorCount);
+        res.put("error4xxCount", error4xxCount);
+        res.put("error5xxCount", error5xxCount);
         res.put("errorRatePct", errorRatePct);
         res.put("slaBreachCount", slaBreachCount);
+        res.put("slaCompliancePct", slaCompliancePct);
         res.put("avgLatencyMs", avgLatencyMs);
+        res.put("p95LatencyMs", p95LatencyMs);
+        res.put("maxLatencyMs", maxLatencyMs);
         res.put("protocolBreakdown", protocolBreakdown);
         res.put("paidRevenueVnd", paidRevenueVnd);
         res.put("refundedAmountVnd", refundedAmountVnd);
