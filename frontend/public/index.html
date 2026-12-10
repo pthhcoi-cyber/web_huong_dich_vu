@@ -327,7 +327,7 @@
         </button>
         <button class="nav-item" data-tab="database" data-roles="PROVIDER">
           <span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/></svg></span>
-          <span class="nav-text">Quản trị Dữ liệu MySQL</span>
+          <span class="nav-text">Quản trị Dữ liệu</span>
           <span class="nav-role">CRUD</span>
         </button>
         <button class="nav-item" data-tab="provider-metrics" data-roles="PROVIDER">
@@ -654,48 +654,9 @@
                 <button type="button" class="filter-pill active" data-prov-filter="ALL">Tất cả</button>
                 <button type="button" class="filter-pill" data-prov-filter="REGISTERED">Đã đăng ký</button>
                 <button type="button" class="filter-pill" data-prov-filter="UNREGISTERED">Chưa đăng ký</button>
-                <button type="button" class="filter-pill" data-prov-filter="ISSUES">Cảnh báo</button>
+                <button type="button" class="filter-pill" data-prov-filter="ISSUES" id="btn-prov-filter-issues">Cảnh báo (0)</button>
               </div>
               <div id="provider-services-list" class="provider-list"></div>
-
-              <hr class="divider" />
-              <div class="card-subheader">
-                <h3>Công bố dịch vụ mới (Đăng ký động)</h3>
-                <div class="btn-group">
-                  <button type="button" class="btn btn-xs btn-outline" id="btn-preset-library">Mẫu: CRM Khách hàng</button>
-                  <button type="button" class="btn btn-xs btn-outline" id="btn-preset-notify">Mẫu: Tỉ giá Tiền tệ</button>
-                </div>
-              </div>
-              <form id="form-register-service" class="form-grid">
-                <div class="form-row">
-                  <label>Mã dịch vụ (ID)</label>
-                  <input type="text" id="new-svc-id" placeholder="vd: library-service" required />
-                </div>
-                <div class="form-row">
-                  <label>Tên dịch vụ</label>
-                  <input type="text" id="new-svc-name" placeholder="vd: Dịch vụ Tra cứu Thư viện" required />
-                </div>
-                <div class="form-row">
-                  <label>Điểm cuối mạng (Endpoint)</label>
-                  <input type="text" id="new-svc-endpoint" placeholder="vd: /services/library/v1/search" required />
-                </div>
-                <div class="form-row">
-                  <label>Nhà cung cấp</label>
-                  <input type="text" id="new-svc-provider" value="Campus Library Provider" />
-                </div>
-                <div class="form-row full">
-                  <label>Mô tả nghiệp vụ</label>
-                  <input type="text" id="new-svc-desc" placeholder="Mô tả chức năng nghiệp vụ và phạm vi..." />
-                </div>
-                <div class="form-row full inline-check">
-                  <label class="switch-label">
-                    <input type="checkbox" class="toggle-input" id="new-svc-auth" />
-                    <span class="toggle-track"></span>
-                    <span>Yêu cầu Token xác thực (Auth Service)</span>
-                  </label>
-                  <button type="submit" class="btn btn-primary">+ Register lên Registry</button>
-                </div>
-              </form>
             </div>
 
             <div class="card">
@@ -814,6 +775,49 @@
                 <div class="inventory-bar" id="provider-inventory-bar"></div>
               </div>
             </div>
+          </div>
+
+          <div class="card mt-16" id="provider-register-card">
+            <div class="card-header">
+              <div>
+                <h2>Công bố &amp; Đăng ký Dịch vụ Mới</h2>
+                <p class="card-desc">Khai báo thông tin dịch vụ mới do Nhà cung cấp (Provider) triển khai để đưa lên danh mục Registry.</p>
+              </div>
+              <div class="btn-group">
+                <button type="button" class="btn btn-xs btn-outline" id="btn-preset-library">Mẫu: CRM Khách hàng</button>
+                <button type="button" class="btn btn-xs btn-outline" id="btn-preset-notify">Mẫu: Tỉ giá Tiền tệ</button>
+              </div>
+            </div>
+            <form id="form-register-service" class="form-grid">
+              <div class="form-row">
+                <label>Mã dịch vụ (ID)</label>
+                <input type="text" id="new-svc-id" placeholder="vd: library-service" required />
+              </div>
+              <div class="form-row">
+                <label>Tên dịch vụ</label>
+                <input type="text" id="new-svc-name" placeholder="vd: Dịch vụ Tra cứu Thư viện" required />
+              </div>
+              <div class="form-row">
+                <label>Điểm cuối mạng (Endpoint)</label>
+                <input type="text" id="new-svc-endpoint" placeholder="vd: /services/library/v1/search" required />
+              </div>
+              <div class="form-row">
+                <label>Nhà cung cấp</label>
+                <input type="text" id="new-svc-provider" value="Campus Library Provider" />
+              </div>
+              <div class="form-row full">
+                <label>Mô tả nghiệp vụ</label>
+                <input type="text" id="new-svc-desc" placeholder="Mô tả chức năng nghiệp vụ và phạm vi..." />
+              </div>
+              <div class="form-row full inline-check">
+                <label class="switch-label">
+                  <input type="checkbox" class="toggle-input" id="new-svc-auth" />
+                  <span class="toggle-track"></span>
+                  <span>Yêu cầu Token xác thực (Auth Service)</span>
+                </label>
+                <button type="submit" class="btn btn-primary">+ Register lên Registry</button>
+              </div>
+            </form>
           </div>
         </section>
 
@@ -1393,13 +1397,13 @@
           <div class="card">
             <div class="card-header">
               <div>
-                <h2>Cơ sở dữ liệu MySQL 8.0 (<code>soa_service_hub</code>)</h2>
-                <p class="card-desc">Dữ liệu thực tế lưu bền vững trong MySQL Workbench (<code>localhost:3306 · root</code>). Nhấn từng thẻ để mở bảng.</p>
+                <h2>Quản trị Dữ liệu Hệ thống</h2>
+                <p class="card-desc">Quản lý danh sách sinh viên, kho sản phẩm, giao dịch và tài khoản. Nhấn từng thẻ bên dưới để xem chi tiết.</p>
               </div>
               <div class="btn-group">
                 <span class="badge badge-green" id="db-revenue-pill">Tổng thu: 0 đ</span>
                 <button type="button" class="btn btn-sm btn-danger" id="btn-db-clean-tx">Dọn giao dịch thử nghiệm</button>
-                <button type="button" class="btn btn-sm btn-primary" id="btn-refresh-db">↻ Làm mới dữ liệu MySQL</button>
+                <button type="button" class="btn btn-sm btn-primary" id="btn-refresh-db">Làm mới</button>
               </div>
             </div>
             <div class="db-metrics-grid" id="db-counts-grid"></div>
@@ -1410,8 +1414,8 @@
             <div class="card">
               <div class="card-header">
                 <div>
-                  <h2>+ Thêm / Cập nhật Hồ sơ (Bảng <code>students</code>)</h2>
-                  <p class="card-desc">Hồ sơ mới lưu ngay vào MySQL và tra cứu được từ <code>student-service</code>.</p>
+                  <h2>+ Thêm / Cập nhật Hồ sơ Sinh viên</h2>
+                  <p class="card-desc">Cập nhật thông tin sinh viên vào hệ thống để phục vụ tra cứu hồ sơ trực tiếp.</p>
                 </div>
               </div>
               <form id="form-db-student" class="form-grid">
@@ -1444,7 +1448,7 @@
                   </select>
                 </div>
                 <div class="form-row full">
-                  <button type="submit" class="btn btn-primary">Lưu Hồ sơ vào MySQL</button>
+                  <button type="submit" class="btn btn-primary">Lưu Hồ sơ</button>
                 </div>
               </form>
             </div>
@@ -1453,8 +1457,8 @@
             <div class="card">
               <div class="card-header">
                 <div>
-                  <h2>+ Thêm / Cập nhật Sản phẩm (Bảng <code>inventory_items</code>)</h2>
-                  <p class="card-desc">Sản phẩm lưu vào MySQL và có thể đặt hàng ngay qua <code>order-composite-service</code>.</p>
+                  <h2>+ Thêm / Cập nhật Sản phẩm</h2>
+                  <p class="card-desc">Cập nhật thông tin sản phẩm và tồn kho để đồng bộ ngay sang trang Đặt hàng.</p>
                 </div>
               </div>
               <form id="form-db-product" class="form-grid">
@@ -1475,7 +1479,7 @@
                   <input type="number" id="db-prod-price" value="8500000" min="1000" step="1000" />
                 </div>
                 <div class="form-row full">
-                  <button type="submit" class="btn btn-secondary">Lưu Sản phẩm vào MySQL</button>
+                  <button type="submit" class="btn btn-secondary">Lưu Sản phẩm</button>
                 </div>
               </form>
             </div>
@@ -1484,14 +1488,17 @@
           <div class="card mt-16">
             <div class="card-header">
               <div>
-                <h2>Xem Dữ liệu Trực tiếp theo Bảng</h2>
-                <p class="card-desc">Chọn bảng dữ liệu trong MySQL hoặc tìm nhanh theo mã/tên.</p>
+                <h2>Chi tiết Dữ liệu theo Mục</h2>
+                <p class="card-desc">Chuyển nhanh qua lại giữa các bảng dữ liệu hoặc tìm theo mã / tên.</p>
               </div>
               <div class="trace-toolbar">
+                <button type="button" class="btn btn-sm btn-outline" id="btn-db-prev-table" title="Xem bảng dữ liệu trước đó">← Bảng trước</button>
+                <button type="button" class="btn btn-sm btn-outline" id="btn-db-next-table" title="Chuyển sang bảng dữ liệu tiếp theo">Bảng sau →</button>
                 <input type="text" id="db-search-input" class="input-sm" placeholder="Tìm nhanh trong bảng..." />
                 <button type="button" class="btn btn-sm btn-outline" id="btn-db-export-table">⬇ Xuất bảng JSON</button>
               </div>
             </div>
+            <div class="filter-pills mb-10" id="db-inline-switcher"></div>
             <div class="table-wrap" id="db-table-wrap"></div>
           </div>
         </section>
@@ -1502,7 +1509,6 @@
             <div class="card-header">
               <div>
                 <h2>Thống kê Vận hành &amp; Doanh thu Nhà cung cấp</h2>
-                <p class="card-desc">Tổng hợp số lượt gọi từng dịch vụ, doanh thu cổng thanh toán &amp; cước vận chuyển trên MySQL.</p>
               </div>
               <div class="btn-group">
                 <button type="button" class="btn btn-sm btn-outline" id="btn-prov-export-report">⬇ Xuất Báo cáo JSON</button>
@@ -1539,10 +1545,9 @@
           <div class="card mt-16">
             <div class="card-header">
               <div>
-                <h2>Phân tích Chất lượng SLA &amp; Giao thức (MySQL Analytics)</h2>
-                <p class="card-desc">Dữ liệu tổng hợp trực tiếp từ <code>/api/data/analytics</code> trên bảng <code>trace_logs</code> &amp; giao dịch.</p>
+                <h2>Phân tích Chất lượng SLA &amp; Giao thức</h2>
               </div>
-              <span class="badge badge-purple" id="provider-analytics-badge">Live MySQL</span>
+              <span class="badge badge-purple" id="provider-analytics-badge">Theo dõi SLA</span>
             </div>
             <div id="provider-analytics-grid" class="db-metrics-grid"></div>
           </div>

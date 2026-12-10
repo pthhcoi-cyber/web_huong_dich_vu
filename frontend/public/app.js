@@ -14,8 +14,8 @@
       subtitle: 'Công bố vòng đời dịch vụ, chuyển đổi CSDL SQL/NoSQL, Failover Node và chính sách Auth/Saga'
     },
     database: {
-      title: 'Quản trị Dữ liệu MySQL (soa_service_hub)',
-      subtitle: 'Thêm, sửa, xóa dữ liệu gốc (Sinh viên, Kho hàng) và cập nhật trạng thái Vận đơn trực tiếp trên MySQL'
+      title: 'Quản trị Dữ liệu Hệ thống',
+      subtitle: 'Thêm, sửa, xóa hồ sơ sinh viên, kho hàng và theo dõi giao dịch, vận đơn, tài khoản'
     },
     'provider-metrics': {
       title: 'Thống kê Vận hành & Doanh thu Provider',
@@ -66,11 +66,11 @@
       defaultTab: 'provider',
       activeBtnCls: 'btn-primary',
       demoUsername: 'provider',
-      heroTitle: 'Cổng Nhà cung cấp Dịch vụ (Service Provider Portal)',
-      heroDesc: 'Không gian riêng dành cho Provider: Quản lý 7+ dịch vụ lõi, trực tiếp CRUD bảng MySQL và theo dõi doanh thu vận hành.',
+      heroTitle: 'Cổng Nhà cung cấp Dịch vụ',
+      heroDesc: '',
       actions: [
         { label: 'Vận hành Dịch vụ', tab: 'provider', cls: 'btn-primary' },
-        { label: 'Quản trị MySQL', tab: 'database', cls: 'btn-outline' },
+        { label: 'Quản trị Dữ liệu', tab: 'database', cls: 'btn-outline' },
         { label: 'Thống kê & Doanh thu', tab: 'provider-metrics', cls: 'btn-outline' }
       ]
     },
@@ -909,14 +909,178 @@
     'notification-service', 'shipping-service', 'order-composite-service'
   ]);
 
+  function collectProviderWarnings() {
+    const warnings = [];
+    const cfg = state.providerConfig || {};
+    state.services.forEach((s) => {
+      if (s.status !== 'UP') {
+        warnings.push({
+          severity: 'high',
+          badge: s.status,
+          title: `Dịch vụ ${s.name} đang ở trạng thái ${s.status}`,
+          detail: `Endpoint ${s.endpoint} hiện không sẵn sàng phục vụ yêu cầu bình thường từ khách hàng.`,
+          fixType: 'up',
+          serviceId: s.id,
+          fixLabel: 'Bật lại UP'
+        });
+      }
+      if (s.staleEndpoint) {
+        warnings.push({
+          severity: 'high',
+          badge: 'STALE 404',
+          title: `Endpoint của ${s.id} bị lỗi thời trên Registry`,
+          detail: 'Registry vẫn trỏ tới đường dẫn cũ khiến client gặp lỗi 404.',
+          fixType: 'config-safe',
+          fixLabel: 'Đồng bộ lại'
+        });
+      }
+    });
+    if (cfg.breakingChange) {
+      warnings.push({
+        severity: 'medium',
+        badge: 'BREAKING',
+        title: 'Đang bật Breaking Change (fullName → hoVaTen)',
+        detail: 'Thay đổi tên trường phản hồi ở student-service có thể làm lỗi ứng dụng dùng v1.',
+        fixType: 'config-safe',
+        fixLabel: 'Tắt Breaking Change'
+      });
+    }
+    if (cfg.weatherPrimaryUp === false) {
+      warnings.push({
+        severity: cfg.weatherSelfHealing ? 'medium' : 'high',
+        badge: cfg.weatherSelfHealing ? 'FAILOVER' : 'NODE DOWN',
+        title: 'Weather-Node-1 (Primary) đang ngoại tuyến',
+        detail: cfg.weatherSelfHealing
+          ? 'Hệ thống đang chuyển tải tạm sang Weather-Node-2 nhờ Self-Healing.'
+          : 'Self-Healing đang tắt, dịch vụ thời tiết có thể trả lỗi 504 Timeout!',
+        fixType: 'config-safe',
+        fixLabel: 'Khôi phục Node-1'
+      });
+    }
+    if (cfg.orderPaymentFail) {
+      warnings.push({
+        severity: 'medium',
+        badge: 'SIMULATION',
+        title: 'Đang bật giả lập Payment thất bại',
+        detail: 'Mọi giao dịch đặt hàng mới sẽ thất bại ở bước thanh toán để kiểm thử.',
+        fixType: 'config-safe',
+        fixLabel: 'Tắt giả lập lỗi'
+      });
+    }
+    if (cfg.authEnforced === false) {
+      warnings.push({
+        severity: 'high',
+        badge: 'SECURITY',
+        title: 'Kiểm tra Bearer Token đang TẮT',
+        detail: 'Dịch vụ bảo mật có thể bị truy cập mà không cần token hợp lệ.',
+        fixType: 'config-safe',
+        fixLabel: 'Bật lại bảo mật'
+      });
+    }
+    if (Number(cfg.simulatedLatencyMs || 0) >= 200) {
+      warnings.push({
+        severity: 'medium',
+        badge: `${cfg.simulatedLatencyMs}ms`,
+        title: `Độ trễ giả lập đang vượt ngưỡng SLA (${cfg.simulatedLatencyMs}ms)`,
+        detail: 'Khuyến nghị đưa độ trễ giả lập về 0ms sau khi hoàn tất kiểm thử.',
+        fixType: 'config-safe',
+        fixLabel: 'Đặt về 0ms'
+      });
+    }
+    (state.circuitBreakers || []).forEach((cb) => {
+      if (String(cb.state || '').toUpperCase() === 'OPEN') {
+        warnings.push({
+          severity: 'high',
+          badge: 'CIRCUIT OPEN',
+          title: `Circuit Breaker đang ngắt mạch tại ${cb.service}`,
+          detail: 'Các yêu cầu tới dịch vụ này hiện bị chặn Fail-Fast (503).',
+          fixType: 'config-safe',
+          fixLabel: 'Đóng lại mạch'
+        });
+      }
+    });
+    return warnings;
+  }
+
+  async function updateServiceStatus(id, status) {
+    const res = await apiJson('/api/registry/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, status })
+    });
+    if (res.ok) {
+      await refreshAll();
+    }
+    return res;
+  }
+
   function renderProvider() {
     const listEl = document.getElementById('provider-services-list');
+    const regCard = document.getElementById('provider-register-card');
+    if (regCard) {
+      regCard.classList.toggle('hidden', state.providerFilter !== 'ALL');
+    }
+    const warnings = collectProviderWarnings();
+    const issuesBtn = document.getElementById('btn-prov-filter-issues');
+    if (issuesBtn) issuesBtn.textContent = `Cảnh báo (${warnings.length})`;
+
+    if (state.providerFilter === 'ISSUES') {
+      if (!warnings.length) {
+        listEl.innerHTML = `<div class="provider-warning-empty">
+          <strong>Không có cảnh báo nào</strong>
+          <p>Tất cả dịch vụ đang hoạt động ổn định (UP) và các chính sách Provider ở trạng thái an toàn.</p>
+        </div>`;
+        return;
+      }
+      listEl.innerHTML = warnings.map((w) => `
+        <div class="provider-warning-card ${w.severity === 'high' ? 'severity-high' : ''}">
+          <div>
+            <div class="provider-warning-title">
+              <span class="badge ${w.severity === 'high' ? 'badge-red' : 'badge-amber'}">${escapeHtml(w.badge)}</span>
+              <span>${escapeHtml(w.title)}</span>
+            </div>
+            <div class="provider-warning-desc">${escapeHtml(w.detail)}</div>
+          </div>
+          <div class="btn-group">
+            ${w.fixType === 'up'
+              ? `<button type="button" class="btn btn-xs btn-secondary" data-warn-fix-up="${escapeHtml(w.serviceId)}">${escapeHtml(w.fixLabel)}</button>`
+              : `<button type="button" class="btn btn-xs btn-outline" data-warn-fix-config="1">${escapeHtml(w.fixLabel)}</button>`}
+          </div>
+        </div>
+      `).join('');
+
+      listEl.querySelectorAll('[data-warn-fix-up]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const id = btn.dataset.warnFixUp;
+          const res = await updateServiceStatus(id, 'UP');
+          if (res.ok) showToast(`Đã khôi phục dịch vụ ${id} về trạng thái UP.`, 'success');
+          else showToast(res.data?.error || `Không thể bật lại ${id}`, 'error');
+        });
+      });
+
+      listEl.querySelectorAll('[data-warn-fix-config]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          await apiJson('/api/provider/reset', { method: 'POST' });
+          await refreshAll();
+          showToast('Đã khôi phục cấu hình Provider về trạng thái an toàn!', 'success');
+        });
+      });
+      return;
+    }
+
     const filtered = state.services.filter((s) => {
       if (state.providerFilter === 'REGISTERED') return s.registered;
       if (state.providerFilter === 'UNREGISTERED') return !s.registered;
-      if (state.providerFilter === 'ISSUES') return s.status !== 'UP' || s.staleEndpoint;
       return true;
     });
+
+    if (!filtered.length) {
+      listEl.innerHTML = `<div class="empty-ledger-box">${state.providerFilter === 'UNREGISTERED'
+        ? 'Tất cả dịch vụ hiện có đều đã được đăng ký lên Registry.'
+        : 'Chưa có dịch vụ nào khớp bộ lọc đang chọn.'}</div>`;
+      return;
+    }
+
     listEl.innerHTML = filtered
       .map((s) => {
         const regBadge = s.registered
@@ -965,13 +1129,9 @@
       b.addEventListener('click', async () => {
         const id = b.dataset.toggleStatus;
         const nextStatus = b.dataset.curStatus === 'UP' ? 'DEGRADED' : 'UP';
-        await apiJson('/api/registry/register', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id, status: nextStatus })
-        });
-        await refreshAll();
-        showToast(`Đã chuyển ${id} sang trạng thái ${nextStatus}`, nextStatus === 'UP' ? 'success' : 'warn');
+        const res = await updateServiceStatus(id, nextStatus);
+        if (res.ok) showToast(`Đã chuyển ${id} sang trạng thái ${nextStatus}`, nextStatus === 'UP' ? 'success' : 'warn');
+        else showToast(res.data?.error || `Không thể cập nhật ${id}`, 'error');
       });
     });
 
@@ -3164,7 +3324,11 @@ ${fields}
     hero.className = `role-hero-banner role-${role}`;
     document.getElementById('role-hero-badge').textContent = cfg.code;
     document.getElementById('role-hero-title').textContent = cfg.heroTitle;
-    document.getElementById('role-hero-desc').textContent = cfg.heroDesc;
+    const heroDescEl = document.getElementById('role-hero-desc');
+    if (heroDescEl) {
+      heroDescEl.textContent = cfg.heroDesc || '';
+      heroDescEl.classList.toggle('hidden', !cfg.heroDesc);
+    }
 
     const actionsEl = document.getElementById('role-hero-actions');
     actionsEl.innerHTML = cfg.actions
@@ -3451,7 +3615,7 @@ ${fields}
   function renderDbTableRows(tableKey) {
     const db = state.dbSummary;
     if (!db) {
-      return '<p class="muted">Đang tải dữ liệu từ MySQL...</p>';
+      return '<p class="muted">Đang tải dữ liệu...</p>';
     }
 
     if (tableKey === 'students') {
@@ -3659,16 +3823,37 @@ ${fields}
     return '<p class="muted">Không tìm thấy bảng dữ liệu.</p>';
   }
 
+  function getDatabaseCards() {
+    const db = state.dbSummary || {};
+    return [
+      { key: 'students', label: 'Hồ sơ Sinh viên', count: (db.students || []).length },
+      { key: 'inventory', label: 'Kho Sản phẩm', count: (db.inventory || []).length },
+      { key: 'payments', label: 'Giao dịch Thanh toán', count: (db.payments || []).length },
+      { key: 'shipments', label: 'Vận đơn Giao hàng', count: (db.shipments || []).length },
+      { key: 'notifications', label: 'Lịch sử Thông báo', count: (db.notifications || []).length },
+      { key: 'orders', label: 'Đơn đặt hàng', count: (db.orders || []).length },
+      { key: 'users', label: 'Tài khoản Hệ thống', count: (db.users || []).length }
+    ];
+  }
+
+  function switchDbTable(tableKey) {
+    state.activeDbTable = tableKey;
+    state.highlightTrackingCode = null;
+    renderDatabaseTab();
+  }
+
   function renderDatabaseTab() {
     const countsGrid = document.getElementById('db-counts-grid');
+    const inlineSwitcher = document.getElementById('db-inline-switcher');
     const tableWrap = document.getElementById('db-table-wrap');
     const revPill = document.getElementById('db-revenue-pill');
     if (!countsGrid || !tableWrap) return;
 
     const db = state.dbSummary;
     if (!db) {
-      countsGrid.innerHTML = '<div class="metric-item"><span class="muted">Đang kết nối MySQL...</span><strong>—</strong></div>';
-      tableWrap.innerHTML = '<p class="muted">Chưa có dữ liệu từ <code>/api/data/summary</code>.</p>';
+      countsGrid.innerHTML = '<div class="metric-item"><span class="muted">Đang tải...</span><strong>—</strong></div>';
+      if (inlineSwitcher) inlineSwitcher.innerHTML = '';
+      tableWrap.innerHTML = '<p class="muted">Chưa có dữ liệu từ hệ thống.</p>';
       return;
     }
 
@@ -3677,29 +3862,27 @@ ${fields}
       .reduce((sum, p) => sum + (Number(p.amountVnd) || 0), 0);
     if (revPill) revPill.textContent = `Tổng thu: ${formatCurrencyVnd(totalRevenue)}`;
 
-    const cards = [
-      { key: 'students', label: 'students', count: (db.students || []).length },
-      { key: 'inventory', label: 'inventory_items', count: (db.inventory || []).length },
-      { key: 'payments', label: 'payment_transactions', count: (db.payments || []).length },
-      { key: 'shipments', label: 'shipments', count: (db.shipments || []).length },
-      { key: 'notifications', label: 'notification_logs', count: (db.notifications || []).length },
-      { key: 'orders', label: 'orders', count: (db.orders || []).length },
-      { key: 'users', label: 'users', count: (db.users || []).length }
-    ];
+    const cards = getDatabaseCards();
 
     countsGrid.innerHTML = cards.map((c) => `
       <button type="button" class="metric-item ${c.key === state.activeDbTable ? 'active' : ''}" data-db-card="${c.key}">
-        <span class="muted"><code>${c.label}</code></span>
+        <span class="muted">${c.label}</span>
         <strong>${c.count} dòng</strong>
       </button>`).join('');
 
     countsGrid.querySelectorAll('[data-db-card]').forEach((card) => {
-      card.addEventListener('click', () => {
-        state.activeDbTable = card.dataset.dbCard;
-        state.highlightTrackingCode = null;
-        renderDatabaseTab();
-      });
+      card.addEventListener('click', () => switchDbTable(card.dataset.dbCard));
     });
+
+    if (inlineSwitcher) {
+      inlineSwitcher.innerHTML = cards.map((c) => `
+        <button type="button" class="filter-pill ${c.key === state.activeDbTable ? 'active' : ''}" data-db-inline-tab="${c.key}">${escapeHtml(c.label)} (${c.count})</button>
+      `).join('');
+
+      inlineSwitcher.querySelectorAll('[data-db-inline-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => switchDbTable(btn.dataset.dbInlineTab));
+      });
+    }
 
     tableWrap.innerHTML = renderDbTableRows(state.activeDbTable);
 
@@ -3877,6 +4060,16 @@ ${fields}
       });
     });
   }
+
+  function stepDbTable(delta) {
+    const cards = getDatabaseCards();
+    const curIdx = Math.max(0, cards.findIndex((c) => c.key === state.activeDbTable));
+    const nextIdx = (curIdx + delta + cards.length) % cards.length;
+    switchDbTable(cards[nextIdx].key);
+  }
+
+  document.getElementById('btn-db-prev-table')?.addEventListener('click', () => stepDbTable(-1));
+  document.getElementById('btn-db-next-table')?.addEventListener('click', () => stepDbTable(1));
 
   document.getElementById('db-search-input')?.addEventListener('input', (e) => {
     state.dbSearch = e.target.value;
